@@ -1,0 +1,39 @@
+name: Core checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore
+        run: dotnet restore Everleaf.Core.sln
+      - name: Build
+        run: dotnet build Everleaf.Core.sln --configuration Release --no-restore
+      - name: Domain checks
+        run: dotnet run --project tests/Everleaf.CoreChecks --configuration Release --no-build
+      - name: Storage checks
+        run: dotnet run --project tests/Everleaf.StorageChecks --configuration Release --no-build
+      - name: Application checks
+        run: dotnet run --project tests/Everleaf.ApplicationChecks --configuration Release --no-build
+      - name: Complete workspace checks
+        run: dotnet run --project tests/Everleaf.WorkspaceChecks --configuration Release --no-build
+      - name: Export extension checks
+        run: dotnet run --project tests/Everleaf.ExportChecks --configuration Release --no-build
+      - name: Headless example
+        run: dotnet run --project examples/Everleaf.Headless --configuration Release --no-build

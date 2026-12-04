@@ -1,0 +1,1047 @@
+{
+  "date": "2026-12-04",
+  "sourceDirectory": "D:\\Agent_Workspace\\winUI初步尝试_Workbuddy\\Everleaf",
+  "sourceCommit": "6459af7ee08a79ce8ce570e8f60a56ccb6814f5c",
+  "sourceIsWorkingTree": true,
+  "note": "来源为当前工作区，包含未提交改动；不等同于仅检出 sourceCommit。新目录三个 csproj 的目标框架由 net8.0 改为 net10.0，业务源码未改。",
+  "files": [
+    {
+      "source": "src/Everleaf.Core/Everleaf.Core.csproj",
+      "destination": "src/Everleaf.Core/Everleaf.Core.csproj",
+      "sourceSha256": "48d8612cb391beced27c3a4f295a63320872795957d188a8430b9787062211af",
+      "extractedSha256": "718b81e66314d3d219f0398ef3ddd9f22e30d2293e503fc2c37f198665dbc53b"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/BlockBody.cs",
+      "destination": "src/Everleaf.Core/Domain/BlockBody.cs",
+      "sourceSha256": "97a77da535bfca449caf9caa58ea0af48010f94e43edd4d541b258ba617e2d85",
+      "extractedSha256": "97a77da535bfca449caf9caa58ea0af48010f94e43edd4d541b258ba617e2d85"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/Blocks.cs",
+      "destination": "src/Everleaf.Core/Domain/Blocks.cs",
+      "sourceSha256": "09328e4964879b16939e831f9224fdf90f0e74ae2607a7579da3cb7f3c8633b3",
+      "extractedSha256": "09328e4964879b16939e831f9224fdf90f0e74ae2607a7579da3cb7f3c8633b3"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/BookExport.cs",
+      "destination": "src/Everleaf.Core/Domain/BookExport.cs",
+      "sourceSha256": "4342c3a6ee46e1ac9bbad6e8ff35950b25bd1c04921e299e6046b67eceb6acd1",
+      "extractedSha256": "4342c3a6ee46e1ac9bbad6e8ff35950b25bd1c04921e299e6046b67eceb6acd1"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/CanonicalJson.cs",
+      "destination": "src/Everleaf.Core/Domain/CanonicalJson.cs",
+      "sourceSha256": "a57b300421e88add506718a9a7dc4362231fa1f9919dfa766766738574f5af29",
+      "extractedSha256": "a57b300421e88add506718a9a7dc4362231fa1f9919dfa766766738574f5af29"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/ChapterEditor.cs",
+      "destination": "src/Everleaf.Core/Domain/ChapterEditor.cs",
+      "sourceSha256": "c28b3a6c853fd8b9b8791ca991ba5206aa0232af34614bcb90b93eec9fbc6f2d",
+      "extractedSha256": "c28b3a6c853fd8b9b8791ca991ba5206aa0232af34614bcb90b93eec9fbc6f2d"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/EditContent.cs",
+      "destination": "src/Everleaf.Core/Domain/EditContent.cs",
+      "sourceSha256": "449328f7550a267dce5ffaf973200ebf6542f4fd0d5260c4c84cb146382ac9b1",
+      "extractedSha256": "449328f7550a267dce5ffaf973200ebf6542f4fd0d5260c4c84cb146382ac9b1"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/FractionalIndex.cs",
+      "destination": "src/Everleaf.Core/Domain/FractionalIndex.cs",
+      "sourceSha256": "7f5640fecd5698bbf9482cb2d4e451d83b8f20878226faea6cc9050cb0a98fba",
+      "extractedSha256": "7f5640fecd5698bbf9482cb2d4e451d83b8f20878226faea6cc9050cb0a98fba"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/Library.cs",
+      "destination": "src/Everleaf.Core/Domain/Library.cs",
+      "sourceSha256": "b22afcfa1a2d39afd026412f85988c7f52098083cab6ceba1854e308eebd251e",
+      "extractedSha256": "b22afcfa1a2d39afd026412f85988c7f52098083cab6ceba1854e308eebd251e"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/ManuscriptHistory.cs",
+      "destination": "src/Everleaf.Core/Domain/ManuscriptHistory.cs",
+      "sourceSha256": "732205ddccba96a96e26334c2be0f1a2b804537d7e1580cf828dc8c0ff5157f9",
+      "extractedSha256": "732205ddccba96a96e26334c2be0f1a2b804537d7e1580cf828dc8c0ff5157f9"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/ManuscriptSearch.cs",
+      "destination": "src/Everleaf.Core/Domain/ManuscriptSearch.cs",
+      "sourceSha256": "fc29a7c48be305d9ac5bb668de72c5ab5bfb8ea14f3788dfc61b85b8494475ed",
+      "extractedSha256": "fc29a7c48be305d9ac5bb668de72c5ab5bfb8ea14f3788dfc61b85b8494475ed"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/RichTextEdit.cs",
+      "destination": "src/Everleaf.Core/Domain/RichTextEdit.cs",
+      "sourceSha256": "c988ebe871b063e1b06bd37e8a44b4339272914caa7f93b7bc3135f40fee32e3",
+      "extractedSha256": "c988ebe871b063e1b06bd37e8a44b4339272914caa7f93b7bc3135f40fee32e3"
+    },
+    {
+      "source": "src/Everleaf.Core/Domain/TextDifference.cs",
+      "destination": "src/Everleaf.Core/Domain/TextDifference.cs",
+      "sourceSha256": "1b28067b7d424a59f63d9d9bfb5987df6481073fd3c099794a09b9191b4dbac9",
+      "extractedSha256": "1b28067b7d424a59f63d9d9bfb5987df6481073fd3c099794a09b9191b4dbac9"
+    },
+    {
+      "source": "src/Everleaf.Core/Export/DocxExport.cs",
+      "destination": "src/Everleaf.Core/Export/DocxExport.cs",
+      "sourceSha256": "3ba6c9ad60557b6f3aaca6503359ac8b1b9483f5c64ec301b763d76ec3603f0a",
+      "extractedSha256": "3ba6c9ad60557b6f3aaca6503359ac8b1b9483f5c64ec301b763d76ec3603f0a"
+    },
+    {
+      "source": "src/Everleaf.Core/Export/StylePack.cs",
+      "destination": "src/Everleaf.Core/Export/StylePack.cs",
+      "sourceSha256": "d2fb0704b5d8a8edd6088eeefc2600e720b4342e4a7fe32cef0c23d95021b0c7",
+      "extractedSha256": "d2fb0704b5d8a8edd6088eeefc2600e720b4342e4a7fe32cef0c23d95021b0c7"
+    },
+    {
+      "source": "src/Everleaf.Core/Export/StylePacks.json",
+      "destination": "src/Everleaf.Core/Export/StylePacks.json",
+      "sourceSha256": "a256983c92639f330b979149aaf841885e9b79e3302183c967d3b3b5e24315bb",
+      "extractedSha256": "a256983c92639f330b979149aaf841885e9b79e3302183c967d3b3b5e24315bb"
+    },
+    {
+      "source": "src/Everleaf.Core/Services/AutomaticBackups.cs",
+      "destination": "src/Everleaf.Core/Services/AutomaticBackups.cs",
+      "sourceSha256": "1f6fde3fe677e56a906ad7f1bdfd6ea76214173970805c7cb596790da305ac4f",
+      "extractedSha256": "1f6fde3fe677e56a906ad7f1bdfd6ea76214173970805c7cb596790da305ac4f"
+    },
+    {
+      "source": "src/Everleaf.Core/Services/ChapterAutosave.cs",
+      "destination": "src/Everleaf.Core/Services/ChapterAutosave.cs",
+      "sourceSha256": "d525dba0dbb30b1df229528b09dbc389fc2cafc86a95889cda6abfd77a66a3d1",
+      "extractedSha256": "d525dba0dbb30b1df229528b09dbc389fc2cafc86a95889cda6abfd77a66a3d1"
+    },
+    {
+      "source": "src/Everleaf.Core/Services/ManuscriptService.cs",
+      "destination": "src/Everleaf.Core/Services/ManuscriptService.cs",
+      "sourceSha256": "7e7e86d20fd717e0cf7dd601c324695e7125cd6504b813be26241bf723dd30c4",
+      "extractedSha256": "7e7e86d20fd717e0cf7dd601c324695e7125cd6504b813be26241bf723dd30c4"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/BackupStorage.cs",
+      "destination": "src/Everleaf.Core/Storage/BackupStorage.cs",
+      "sourceSha256": "03a9de7c82d4b70aa4eb1aae93929a4b438b795297a938e55dcfeab4ebd7012b",
+      "extractedSha256": "03a9de7c82d4b70aa4eb1aae93929a4b438b795297a938e55dcfeab4ebd7012b"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/BlobCodec.cs",
+      "destination": "src/Everleaf.Core/Storage/BlobCodec.cs",
+      "sourceSha256": "c9c0093840694cebe95d9265885df3f9c149698e27fc184cba8c60fc11001919",
+      "extractedSha256": "c9c0093840694cebe95d9265885df3f9c149698e27fc184cba8c60fc11001919"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/ChapterStorage.cs",
+      "destination": "src/Everleaf.Core/Storage/ChapterStorage.cs",
+      "sourceSha256": "7d5e2d09ec4bb8ed31a9dad38620cc5ea47e6891316d45b3cdd66381499d9112",
+      "extractedSha256": "7d5e2d09ec4bb8ed31a9dad38620cc5ea47e6891316d45b3cdd66381499d9112"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/ExportStorage.cs",
+      "destination": "src/Everleaf.Core/Storage/ExportStorage.cs",
+      "sourceSha256": "cead145a2fba90657f312898a614f2c5265020c08bd0d0a2351ef58f5e8e5d63",
+      "extractedSha256": "cead145a2fba90657f312898a614f2c5265020c08bd0d0a2351ef58f5e8e5d63"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/HistoryStorage.cs",
+      "destination": "src/Everleaf.Core/Storage/HistoryStorage.cs",
+      "sourceSha256": "0863e28f899a9e71c662f08a9e188f4d64f6090ecf54a6e5cb07f2df428aad18",
+      "extractedSha256": "0863e28f899a9e71c662f08a9e188f4d64f6090ecf54a6e5cb07f2df428aad18"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/LibraryStorage.cs",
+      "destination": "src/Everleaf.Core/Storage/LibraryStorage.cs",
+      "sourceSha256": "06f707816f92dd5899c381c6a03beeefc5a496c71f127d65ff152d49e729bfda",
+      "extractedSha256": "06f707816f92dd5899c381c6a03beeefc5a496c71f127d65ff152d49e729bfda"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/ManuscriptStore.cs",
+      "destination": "src/Everleaf.Core/Storage/ManuscriptStore.cs",
+      "sourceSha256": "e0d5ac43173f9f41ef54530d92a4830a360ab2d4e4b7c0d9452d558dc75f1137",
+      "extractedSha256": "e0d5ac43173f9f41ef54530d92a4830a360ab2d4e4b7c0d9452d558dc75f1137"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/schema.sql",
+      "destination": "src/Everleaf.Core/Storage/schema.sql",
+      "sourceSha256": "21f13df1d450b61e3fecf736ef89e7f955450ff0b6bbb35dcd2afc7b5e9e8c97",
+      "extractedSha256": "21f13df1d450b61e3fecf736ef89e7f955450ff0b6bbb35dcd2afc7b5e9e8c97"
+    },
+    {
+      "source": "src/Everleaf.Core/Storage/SearchStorage.cs",
+      "destination": "src/Everleaf.Core/Storage/SearchStorage.cs",
+      "sourceSha256": "73d2e9cbce6688f34783e9121a205f8a15ea57cc047df1a37507eff1f65cda20",
+      "extractedSha256": "73d2e9cbce6688f34783e9121a205f8a15ea57cc047df1a37507eff1f65cda20"
+    },
+    {
+      "source": "tests/Everleaf.CoreChecks/Everleaf.CoreChecks.csproj",
+      "destination": "tests/Everleaf.CoreChecks/Everleaf.CoreChecks.csproj",
+      "sourceSha256": "09246b071443277a76445b0ce0034d76b46a0356f1374a0df14b12452713c710",
+      "extractedSha256": "0eed20894363d576f5c591b816d1aab5e6a20e0c6b516888ccc366fed0de504e"
+    },
+    {
+      "source": "tests/Everleaf.CoreChecks/Program.cs",
+      "destination": "tests/Everleaf.CoreChecks/Program.cs",
+      "sourceSha256": "f92a75fe639b31172bd27033e05f9ab295fb433d711073bd63ea94e5692e084c",
+      "extractedSha256": "f92a75fe639b31172bd27033e05f9ab295fb433d711073bd63ea94e5692e084c"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/AutosaveChecks.cs",
+      "destination": "tests/Everleaf.StorageChecks/AutosaveChecks.cs",
+      "sourceSha256": "bee23760a42f3e0898a2c26e3b306ee0ac8fe795176352fd36270d20cb06a38d",
+      "extractedSha256": "bee23760a42f3e0898a2c26e3b306ee0ac8fe795176352fd36270d20cb06a38d"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/BackupChecks.cs",
+      "destination": "tests/Everleaf.StorageChecks/BackupChecks.cs",
+      "sourceSha256": "8ab351cea4f7dd429df590c65f6ea25875f1eef03133bb61df6b05f33b6d9d63",
+      "extractedSha256": "8ab351cea4f7dd429df590c65f6ea25875f1eef03133bb61df6b05f33b6d9d63"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/ChapterChecks.cs",
+      "destination": "tests/Everleaf.StorageChecks/ChapterChecks.cs",
+      "sourceSha256": "c14204694eb29d6037957334983d551370fb04ec1cd6dc57c059627081cd02a7",
+      "extractedSha256": "c14204694eb29d6037957334983d551370fb04ec1cd6dc57c059627081cd02a7"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/Everleaf.StorageChecks.csproj",
+      "destination": "tests/Everleaf.StorageChecks/Everleaf.StorageChecks.csproj",
+      "sourceSha256": "80f30a9dab2a14b68886916bb65ca253671cc6823b335ebe38f6b67737094b73",
+      "extractedSha256": "bf0f17a8e4ff276841c1269af41f6062b5e72fa78d995fb08b76441e179fecd2"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/ExportChecks.cs",
+      "destination": "tests/Everleaf.StorageChecks/ExportChecks.cs",
+      "sourceSha256": "f8797588d9f426f665828f8d161bc4f77f54be2676e30f0ceca8fa93b507d4d1",
+      "extractedSha256": "f8797588d9f426f665828f8d161bc4f77f54be2676e30f0ceca8fa93b507d4d1"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/HistoryChecks.cs",
+      "destination": "tests/Everleaf.StorageChecks/HistoryChecks.cs",
+      "sourceSha256": "806f0e0ba7dfec84557b486fe4501d8d349f976fc66dd07d39a0ff9bcfb04b4d",
+      "extractedSha256": "806f0e0ba7dfec84557b486fe4501d8d349f976fc66dd07d39a0ff9bcfb04b4d"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/LibraryChecks.cs",
+      "destination": "tests/Everleaf.StorageChecks/LibraryChecks.cs",
+      "sourceSha256": "48e41c8ed19192fabb4ca04224452638f970f4f88922caf2dd1342e9e41bab95",
+      "extractedSha256": "48e41c8ed19192fabb4ca04224452638f970f4f88922caf2dd1342e9e41bab95"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/Program.cs",
+      "destination": "tests/Everleaf.StorageChecks/Program.cs",
+      "sourceSha256": "1a2ebaf9b36a44d94672b586e01b655a4de9e12dd29e1e983053489393c1e7ae",
+      "extractedSha256": "1a2ebaf9b36a44d94672b586e01b655a4de9e12dd29e1e983053489393c1e7ae"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/RichWritingChecks.cs",
+      "destination": "tests/Everleaf.StorageChecks/RichWritingChecks.cs",
+      "sourceSha256": "c0b2351de2b0eb7e6c9ae643a002ca77356ab4bc60efd36f6f9fba5dc98b9e9d",
+      "extractedSha256": "c0b2351de2b0eb7e6c9ae643a002ca77356ab4bc60efd36f6f9fba5dc98b9e9d"
+    },
+    {
+      "source": "tests/Everleaf.StorageChecks/SearchChecks.cs",
+      "destination": "tests/Everleaf.StorageChecks/SearchChecks.cs",
+      "sourceSha256": "bd12b2e6cf0a95d0c1ddddc1dfbe55098113248d226cb7d2f15e3116ef53a894",
+      "extractedSha256": "bd12b2e6cf0a95d0c1ddddc1dfbe55098113248d226cb7d2f15e3116ef53a894"
+    },
+    {
+      "source": "third_party/fractional-indexing/generate-vectors.mjs",
+      "destination": "third_party/fractional-indexing/generate-vectors.mjs",
+      "sourceSha256": "4dce0390957d968270231bf1d8b7c72de783a13f9d42ee94c59bf4176491943c",
+      "extractedSha256": "4dce0390957d968270231bf1d8b7c72de783a13f9d42ee94c59bf4176491943c"
+    },
+    {
+      "source": "third_party/fractional-indexing/LICENSE",
+      "destination": "third_party/fractional-indexing/LICENSE",
+      "sourceSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "extractedSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+      "source": "third_party/fractional-indexing/readme.md",
+      "destination": "third_party/fractional-indexing/readme.md",
+      "sourceSha256": "aee93748467702710484ed2955b83ff80a77f69c996e2090d0c65485d56ab761",
+      "extractedSha256": "aee93748467702710484ed2955b83ff80a77f69c996e2090d0c65485d56ab761"
+    },
+    {
+      "source": "third_party/fractional-indexing/upstream.js",
+      "destination": "third_party/fractional-indexing/upstream.js",
+      "sourceSha256": "4166ec4320aa4c0233598c9a9b27b204090540c41c9ab1075a04f5957390a2a4",
+      "extractedSha256": "4166ec4320aa4c0233598c9a9b27b204090540c41c9ab1075a04f5957390a2a4"
+    },
+    {
+      "source": "third_party/fractional-indexing/vectors.json",
+      "destination": "third_party/fractional-indexing/vectors.json",
+      "sourceSha256": "e6a8d3d85b49286062c08fe51a222b8608059a4f682e2c58ad2253bd0aad38f4",
+      "extractedSha256": "e6a8d3d85b49286062c08fe51a222b8608059a4f682e2c58ad2253bd0aad38f4"
+    },
+    {
+      "source": "docs/编辑器内核设计.md",
+      "destination": "docs/legacy-winui/编辑器内核设计.md",
+      "sourceSha256": "e048bac2a5b6c0a9c759e5b707185f97643cf5f0d484b132441bc3df05120c0a",
+      "extractedSha256": "e048bac2a5b6c0a9c759e5b707185f97643cf5f0d484b132441bc3df05120c0a"
+    },
+    {
+      "source": "docs/编码工作安排.md",
+      "destination": "docs/legacy-winui/编码工作安排.md",
+      "sourceSha256": "8efb7c894e812e4ee915aa294634820df03f79cfae23cf95bf71727866ab87c3",
+      "extractedSha256": "8efb7c894e812e4ee915aa294634820df03f79cfae23cf95bf71727866ab87c3"
+    },
+    {
+      "source": "docs/待收敛事项.md",
+      "destination": "docs/legacy-winui/待收敛事项.md",
+      "sourceSha256": "df1d4f9a1ed01be24aa64ceaf91cc99296f1a495c379e706000d1f353da97bd6",
+      "extractedSha256": "df1d4f9a1ed01be24aa64ceaf91cc99296f1a495c379e706000d1f353da97bd6"
+    },
+    {
+      "source": "docs/核心设计说明.md",
+      "destination": "docs/legacy-winui/核心设计说明.md",
+      "sourceSha256": "fcc2ac9fd5d3635a0bb3dfc20c1f70e7431e600c6c6a491a40e3c3781fc11742",
+      "extractedSha256": "fcc2ac9fd5d3635a0bb3dfc20c1f70e7431e600c6c6a491a40e3c3781fc11742"
+    },
+    {
+      "source": "docs/设计手册.md",
+      "destination": "docs/legacy-winui/设计手册.md",
+      "sourceSha256": "ac57e10d6fbf20dfa8f9980fc069d8003363abf221da55a15e3d8391a1d071cc",
+      "extractedSha256": "ac57e10d6fbf20dfa8f9980fc069d8003363abf221da55a15e3d8391a1d071cc"
+    },
+    {
+      "source": "docs/一致性审查.md",
+      "destination": "docs/legacy-winui/一致性审查.md",
+      "sourceSha256": "55dd14717f945f834a530755a28564bc36cf393d32dcfcaf4eb8363f7e63f035",
+      "extractedSha256": "55dd14717f945f834a530755a28564bc36cf393d32dcfcaf4eb8363f7e63f035"
+    },
+    {
+      "source": "docs/开发记录/P0.md",
+      "destination": "docs/legacy-winui/开发记录/P0.md",
+      "sourceSha256": "002c97a1d61cb143949c3ae2cab96c00835bf605e911ddb13d176e718c7d26c1",
+      "extractedSha256": "002c97a1d61cb143949c3ae2cab96c00835bf605e911ddb13d176e718c7d26c1"
+    },
+    {
+      "source": "docs/开发记录/P1.md",
+      "destination": "docs/legacy-winui/开发记录/P1.md",
+      "sourceSha256": "635d0b31923c6e37919f8b5f060bab87d7e8c84ce43b35533dbaffa05ab8919a",
+      "extractedSha256": "635d0b31923c6e37919f8b5f060bab87d7e8c84ce43b35533dbaffa05ab8919a"
+    },
+    {
+      "source": "docs/开发记录/P2.md",
+      "destination": "docs/legacy-winui/开发记录/P2.md",
+      "sourceSha256": "e8ff7115ee15f275dd0380b81ae30e69a1e2db7b33b687a0812df6afe307aedf",
+      "extractedSha256": "e8ff7115ee15f275dd0380b81ae30e69a1e2db7b33b687a0812df6afe307aedf"
+    },
+    {
+      "source": "docs/开发记录/P3.md",
+      "destination": "docs/legacy-winui/开发记录/P3.md",
+      "sourceSha256": "877df0f527e450d2ec20cb1ca59fc093bccb502902c185ebadf3abf47eb90ba1",
+      "extractedSha256": "877df0f527e450d2ec20cb1ca59fc093bccb502902c185ebadf3abf47eb90ba1"
+    },
+    {
+      "source": "docs/开发记录/P4.md",
+      "destination": "docs/legacy-winui/开发记录/P4.md",
+      "sourceSha256": "a4f9f75354a8ebd1d235014c4690a4bfd29e495604166279e22c567854792250",
+      "extractedSha256": "a4f9f75354a8ebd1d235014c4690a4bfd29e495604166279e22c567854792250"
+    },
+    {
+      "source": "docs/开发记录/P5.md",
+      "destination": "docs/legacy-winui/开发记录/P5.md",
+      "sourceSha256": "3294dd06de411f14e56ae5e4a322b4972ff7e1d0a95d49d317159319665055c0",
+      "extractedSha256": "3294dd06de411f14e56ae5e4a322b4972ff7e1d0a95d49d317159319665055c0"
+    },
+    {
+      "source": "docs/开发记录/P6.md",
+      "destination": "docs/legacy-winui/开发记录/P6.md",
+      "sourceSha256": "ac9131d2da78badb0f8d4c41eab0e50ee06afdc4f82a8a8d92cc4e6652f7eafe",
+      "extractedSha256": "ac9131d2da78badb0f8d4c41eab0e50ee06afdc4f82a8a8d92cc4e6652f7eafe"
+    },
+    {
+      "source": "docs/开发记录/P7.md",
+      "destination": "docs/legacy-winui/开发记录/P7.md",
+      "sourceSha256": "cf88323e9e8ca3cb43cd10b33c64f3f3b131a8cd6ed80a3d8764371365f0e39b",
+      "extractedSha256": "cf88323e9e8ca3cb43cd10b33c64f3f3b131a8cd6ed80a3d8764371365f0e39b"
+    },
+    {
+      "source": "docs/界面方案/界面设计方案.md",
+      "destination": "docs/legacy-winui/界面方案/界面设计方案.md",
+      "sourceSha256": "5a29dc264a6b1f0ffa6f3338fca6f61d42d10b054670d19f96673048e597d3dc",
+      "extractedSha256": "5a29dc264a6b1f0ffa6f3338fca6f61d42d10b054670d19f96673048e597d3dc"
+    },
+    {
+      "source": "docs/界面方案/静默稿纸-高保真原型.html",
+      "destination": "docs/legacy-winui/界面方案/静默稿纸-高保真原型.html",
+      "sourceSha256": "07c5c493cd1419e7b175914dc6021a54907929093baa251e7b23ec7ebf45e3d5",
+      "extractedSha256": "07c5c493cd1419e7b175914dc6021a54907929093baa251e7b23ec7ebf45e3d5"
+    },
+    {
+      "source": "docs/界面方案/shot-export.png",
+      "destination": "docs/legacy-winui/界面方案/shot-export.png",
+      "sourceSha256": "6e9222a1d8fcda9e8e0ca8d8240df7ca13baf328c1a8015e6fd2d4e94234503d",
+      "extractedSha256": "6e9222a1d8fcda9e8e0ca8d8240df7ca13baf328c1a8015e6fd2d4e94234503d"
+    },
+    {
+      "source": "docs/界面方案/shot-focus.png",
+      "destination": "docs/legacy-winui/界面方案/shot-focus.png",
+      "sourceSha256": "436218fed7bc6da17cca3376b35bc78d5fd94c311415b543bb87c9a24d373f40",
+      "extractedSha256": "436218fed7bc6da17cca3376b35bc78d5fd94c311415b543bb87c9a24d373f40"
+    },
+    {
+      "source": "docs/界面方案/shot-ink.png",
+      "destination": "docs/legacy-winui/界面方案/shot-ink.png",
+      "sourceSha256": "aed870bc852cece7e28049436d030bf574ce4f387c50de8b93832618a0ce7322",
+      "extractedSha256": "aed870bc852cece7e28049436d030bf574ce4f387c50de8b93832618a0ce7322"
+    },
+    {
+      "source": "docs/界面方案/shot-keys.png",
+      "destination": "docs/legacy-winui/界面方案/shot-keys.png",
+      "sourceSha256": "91d86b13d3a42ff1c324ff9d05a039076705b732b5be63d0ac9948227b728528",
+      "extractedSha256": "91d86b13d3a42ff1c324ff9d05a039076705b732b5be63d0ac9948227b728528"
+    },
+    {
+      "source": "docs/界面方案/shot-margin.png",
+      "destination": "docs/legacy-winui/界面方案/shot-margin.png",
+      "sourceSha256": "a2b463d7f086da589da11a78618a3a8dd6494965225d29adacdd43451edf2679",
+      "extractedSha256": "a2b463d7f086da589da11a78618a3a8dd6494965225d29adacdd43451edf2679"
+    },
+    {
+      "source": "docs/界面方案/shot-narrow.png",
+      "destination": "docs/legacy-winui/界面方案/shot-narrow.png",
+      "sourceSha256": "428b56fd2a4e73487d371bfa3d90d4be921d872faab0c699468e5848906990c1",
+      "extractedSha256": "428b56fd2a4e73487d371bfa3d90d4be921d872faab0c699468e5848906990c1"
+    },
+    {
+      "source": "docs/界面方案/shot-paper.png",
+      "destination": "docs/legacy-winui/界面方案/shot-paper.png",
+      "sourceSha256": "5d12abcae7594080c5762837eb4c235ad99cae31e74b023a372582e31d57464d",
+      "extractedSha256": "5d12abcae7594080c5762837eb4c235ad99cae31e74b023a372582e31d57464d"
+    },
+    {
+      "source": "docs/界面方案/shot-readonly.png",
+      "destination": "docs/legacy-winui/界面方案/shot-readonly.png",
+      "sourceSha256": "2fd78f79138706ea49e0e80185c8dfac591dcfcfe69b78e75affa3e57a293fe9",
+      "extractedSha256": "2fd78f79138706ea49e0e80185c8dfac591dcfcfe69b78e75affa3e57a293fe9"
+    },
+    {
+      "source": "docs/界面方案/shot-shelf.png",
+      "destination": "docs/legacy-winui/界面方案/shot-shelf.png",
+      "sourceSha256": "e4b4c7ca85e26eab400c9dbb78769a47ce508a3b1b6f86f435bc4ca6699e5461",
+      "extractedSha256": "e4b4c7ca85e26eab400c9dbb78769a47ce508a3b1b6f86f435bc4ca6699e5461"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-0.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-0.woff2",
+      "sourceSha256": "92b93561d8af27754352918934377dc09ecbf91d2d65a0951fb1d60895367330",
+      "extractedSha256": "92b93561d8af27754352918934377dc09ecbf91d2d65a0951fb1d60895367330"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-1.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-1.woff2",
+      "sourceSha256": "7610e185ab6d54a3d50860f45dac1db9614e70acf4fde1cc419b85b48ad1bd4f",
+      "extractedSha256": "7610e185ab6d54a3d50860f45dac1db9614e70acf4fde1cc419b85b48ad1bd4f"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-10.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-10.woff2",
+      "sourceSha256": "93daeb451edfe65dad18a468cc90933d6a5fc79e9411ce28027bacbfd7bfa0b8",
+      "extractedSha256": "93daeb451edfe65dad18a468cc90933d6a5fc79e9411ce28027bacbfd7bfa0b8"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-100.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-100.woff2",
+      "sourceSha256": "be8c3c315592fbeda0f6acbe9914a0b4c1da1b7e30889ddab5e145d346ae4928",
+      "extractedSha256": "be8c3c315592fbeda0f6acbe9914a0b4c1da1b7e30889ddab5e145d346ae4928"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-11.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-11.woff2",
+      "sourceSha256": "d4ba29a42d58e9c71f523225d6c2257e231e4d3fe92b720bbcbf99dd08add33c",
+      "extractedSha256": "d4ba29a42d58e9c71f523225d6c2257e231e4d3fe92b720bbcbf99dd08add33c"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-12.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-12.woff2",
+      "sourceSha256": "106e18d90034e75630790ad203bc69850747bf96c0a398b96bd88bcaa81e9480",
+      "extractedSha256": "106e18d90034e75630790ad203bc69850747bf96c0a398b96bd88bcaa81e9480"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-13.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-13.woff2",
+      "sourceSha256": "b9df2ce5d328a524975728c051385e14c1c823798e084c1227101ed4acc6174a",
+      "extractedSha256": "b9df2ce5d328a524975728c051385e14c1c823798e084c1227101ed4acc6174a"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-14.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-14.woff2",
+      "sourceSha256": "87fdad598fb7ab598784e43f87f1da2c5476f88e4a5a9aba56abc73973449a42",
+      "extractedSha256": "87fdad598fb7ab598784e43f87f1da2c5476f88e4a5a9aba56abc73973449a42"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-15.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-15.woff2",
+      "sourceSha256": "a1e18c863c00ab7e6f17fddcc42b193fb94ccb5e3e01ee394a189c149aef447e",
+      "extractedSha256": "a1e18c863c00ab7e6f17fddcc42b193fb94ccb5e3e01ee394a189c149aef447e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-16.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-16.woff2",
+      "sourceSha256": "ba9fbd7fdbf7cce92c1a95946a7ad7b10ff9d3098403174b2b2b11ba6b282eb0",
+      "extractedSha256": "ba9fbd7fdbf7cce92c1a95946a7ad7b10ff9d3098403174b2b2b11ba6b282eb0"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-17.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-17.woff2",
+      "sourceSha256": "0eb731d70aa1f4966dfffab308b3fb11975886fd5375f45ce6b16f1eaebafb83",
+      "extractedSha256": "0eb731d70aa1f4966dfffab308b3fb11975886fd5375f45ce6b16f1eaebafb83"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-18.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-18.woff2",
+      "sourceSha256": "b36a86aa9d07ae91a379ef0661f723c323677fb9106457318b1194d5c5f7cbc9",
+      "extractedSha256": "b36a86aa9d07ae91a379ef0661f723c323677fb9106457318b1194d5c5f7cbc9"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-19.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-19.woff2",
+      "sourceSha256": "5b42c53aa93cc2a7fd855c85a5ca733d4da8d06984df8b4c9b2b76ce1090bc80",
+      "extractedSha256": "5b42c53aa93cc2a7fd855c85a5ca733d4da8d06984df8b4c9b2b76ce1090bc80"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-2.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-2.woff2",
+      "sourceSha256": "aba77127699e71bc7d13fd80c4eaaebcb5065862590f6dfbb05ba14bb0c0d2d8",
+      "extractedSha256": "aba77127699e71bc7d13fd80c4eaaebcb5065862590f6dfbb05ba14bb0c0d2d8"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-20.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-20.woff2",
+      "sourceSha256": "60bae2b9a8bf65e1b4c1a06d529079cea1824bbab0a37840469f24b698880aab",
+      "extractedSha256": "60bae2b9a8bf65e1b4c1a06d529079cea1824bbab0a37840469f24b698880aab"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-21.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-21.woff2",
+      "sourceSha256": "ef454fca50875c2536bfbcf4e0b540f456c012a61d08ff778ea4e3e640bd938b",
+      "extractedSha256": "ef454fca50875c2536bfbcf4e0b540f456c012a61d08ff778ea4e3e640bd938b"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-22.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-22.woff2",
+      "sourceSha256": "5392252c91bd0707d647df33a9a279501a029388c7882a0ad420a40b760e5a62",
+      "extractedSha256": "5392252c91bd0707d647df33a9a279501a029388c7882a0ad420a40b760e5a62"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-23.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-23.woff2",
+      "sourceSha256": "0f39f0bbe9a7a450b994c3c3bd9aa0627ae2dea8d36b67fc5a3554830f28005e",
+      "extractedSha256": "0f39f0bbe9a7a450b994c3c3bd9aa0627ae2dea8d36b67fc5a3554830f28005e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-24.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-24.woff2",
+      "sourceSha256": "2db79fd3aa1d48c07e30664553e9d1ddb9fc4c23fdf02d48c63e094ebf275a5d",
+      "extractedSha256": "2db79fd3aa1d48c07e30664553e9d1ddb9fc4c23fdf02d48c63e094ebf275a5d"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-25.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-25.woff2",
+      "sourceSha256": "7e94834579a87ac5bbeae3c8d0cfc33206d7e0fc85e7c59568f75358fb000c44",
+      "extractedSha256": "7e94834579a87ac5bbeae3c8d0cfc33206d7e0fc85e7c59568f75358fb000c44"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-26.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-26.woff2",
+      "sourceSha256": "3f116c05fbb0abc3fba86bb85b4426eca3a41650d2763ed4c5b31fe8b28f752e",
+      "extractedSha256": "3f116c05fbb0abc3fba86bb85b4426eca3a41650d2763ed4c5b31fe8b28f752e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-27.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-27.woff2",
+      "sourceSha256": "6b583a41d620c6b504ce9d451fdbb8e08d073b2573e46d444820959647d7f3e0",
+      "extractedSha256": "6b583a41d620c6b504ce9d451fdbb8e08d073b2573e46d444820959647d7f3e0"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-28.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-28.woff2",
+      "sourceSha256": "1581af3bbb4e78f52db3b1078a85595e0ffa30ee334b7dbb49baf42ba9fbb28a",
+      "extractedSha256": "1581af3bbb4e78f52db3b1078a85595e0ffa30ee334b7dbb49baf42ba9fbb28a"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-29.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-29.woff2",
+      "sourceSha256": "a491a10a853d1fb3480d4471a275fd8824726b0e1a795fe8a98eb946001ac80e",
+      "extractedSha256": "a491a10a853d1fb3480d4471a275fd8824726b0e1a795fe8a98eb946001ac80e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-3.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-3.woff2",
+      "sourceSha256": "c56fed07baa5368c483c00d7963847caf0f9aff18bc78561fe8b14db7171b572",
+      "extractedSha256": "c56fed07baa5368c483c00d7963847caf0f9aff18bc78561fe8b14db7171b572"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-30.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-30.woff2",
+      "sourceSha256": "cad6d79ef7a000ed533559c080e92351797bb90d800243fa3a25c7064a3ce93e",
+      "extractedSha256": "cad6d79ef7a000ed533559c080e92351797bb90d800243fa3a25c7064a3ce93e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-31.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-31.woff2",
+      "sourceSha256": "ca078411ddf19a164747d6e2220b0b2022f08e1682a1dc660a8902da13f2b0e0",
+      "extractedSha256": "ca078411ddf19a164747d6e2220b0b2022f08e1682a1dc660a8902da13f2b0e0"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-32.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-32.woff2",
+      "sourceSha256": "80938d29c0efdbd634308ac52ecbbda6707a0b3e3b7d1c84e197c28a6c8c837b",
+      "extractedSha256": "80938d29c0efdbd634308ac52ecbbda6707a0b3e3b7d1c84e197c28a6c8c837b"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-33.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-33.woff2",
+      "sourceSha256": "6e0e93e30ac6e513ffdb1e5ddc50337e81c5f33d54bc3bb0e044113f228f5727",
+      "extractedSha256": "6e0e93e30ac6e513ffdb1e5ddc50337e81c5f33d54bc3bb0e044113f228f5727"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-34.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-34.woff2",
+      "sourceSha256": "6f05dd92f2f040024ed6f401c03a78ec8f8058313ecab04b6ff195a0041a4a5a",
+      "extractedSha256": "6f05dd92f2f040024ed6f401c03a78ec8f8058313ecab04b6ff195a0041a4a5a"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-35.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-35.woff2",
+      "sourceSha256": "039698b9bc16db3439b86528c88c369086ed237f7baa13873ca33a0922edce18",
+      "extractedSha256": "039698b9bc16db3439b86528c88c369086ed237f7baa13873ca33a0922edce18"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-36.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-36.woff2",
+      "sourceSha256": "2263f0841a3499dd34793a4b21c831760bcae5582b047cbcab0b55cf9b105ab5",
+      "extractedSha256": "2263f0841a3499dd34793a4b21c831760bcae5582b047cbcab0b55cf9b105ab5"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-37.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-37.woff2",
+      "sourceSha256": "c940bed82b2192c9a436af93a8ae990c9e66d1384376f56878c3906c6de35353",
+      "extractedSha256": "c940bed82b2192c9a436af93a8ae990c9e66d1384376f56878c3906c6de35353"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-38.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-38.woff2",
+      "sourceSha256": "373d1b4d724f4ee5fa02eb5ee5474033a914a990d966f2abbb36c96682e5e993",
+      "extractedSha256": "373d1b4d724f4ee5fa02eb5ee5474033a914a990d966f2abbb36c96682e5e993"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-39.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-39.woff2",
+      "sourceSha256": "a8e46481396f2a9e4ac4875b64645f26e4e9ff185a8503c2402c2bc9bf46219c",
+      "extractedSha256": "a8e46481396f2a9e4ac4875b64645f26e4e9ff185a8503c2402c2bc9bf46219c"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-4.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-4.woff2",
+      "sourceSha256": "4e943fdd06982ac9a81d192846dab76a2797321c990774600dc65ff8fe1d4e68",
+      "extractedSha256": "4e943fdd06982ac9a81d192846dab76a2797321c990774600dc65ff8fe1d4e68"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-40.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-40.woff2",
+      "sourceSha256": "4fb8ac1d7a95c72aa66de7673a352e3e8b9046ffa90c444d0f961221f7052e40",
+      "extractedSha256": "4fb8ac1d7a95c72aa66de7673a352e3e8b9046ffa90c444d0f961221f7052e40"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-41.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-41.woff2",
+      "sourceSha256": "f69a03144d47d4987530030eceff2c2c4e37388ce5e45976a7a15f4dcd849d30",
+      "extractedSha256": "f69a03144d47d4987530030eceff2c2c4e37388ce5e45976a7a15f4dcd849d30"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-42.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-42.woff2",
+      "sourceSha256": "952351694a0ada3a721a73decd3afeac99fac4637e0dbd2af987c7e147205ff1",
+      "extractedSha256": "952351694a0ada3a721a73decd3afeac99fac4637e0dbd2af987c7e147205ff1"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-43.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-43.woff2",
+      "sourceSha256": "90a9d9858975f1c073521af5df9a7286356ff78397d274cfe7b64cb97f719920",
+      "extractedSha256": "90a9d9858975f1c073521af5df9a7286356ff78397d274cfe7b64cb97f719920"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-44.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-44.woff2",
+      "sourceSha256": "854a14f63241e795bc8a17e64d472f09c834a02f9b59258637063aabca530070",
+      "extractedSha256": "854a14f63241e795bc8a17e64d472f09c834a02f9b59258637063aabca530070"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-45.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-45.woff2",
+      "sourceSha256": "9d345b17ad128918a7d4eea67714a376f8840ffdc82b77da8dbc416071491f65",
+      "extractedSha256": "9d345b17ad128918a7d4eea67714a376f8840ffdc82b77da8dbc416071491f65"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-46.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-46.woff2",
+      "sourceSha256": "ab7aef1b30a10f6643f3271cb55e64c49e6d8c4b91a2e68287196cde66ad7614",
+      "extractedSha256": "ab7aef1b30a10f6643f3271cb55e64c49e6d8c4b91a2e68287196cde66ad7614"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-47.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-47.woff2",
+      "sourceSha256": "24f7302e65f8adaec36d642aa8caf68cdf4c50c91e54f75e9e535382366766b4",
+      "extractedSha256": "24f7302e65f8adaec36d642aa8caf68cdf4c50c91e54f75e9e535382366766b4"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-48.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-48.woff2",
+      "sourceSha256": "5c818243ce70b138c5e7edd2798f92d311d8d9158eb60bad6c4f5cebe4d46fc6",
+      "extractedSha256": "5c818243ce70b138c5e7edd2798f92d311d8d9158eb60bad6c4f5cebe4d46fc6"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-49.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-49.woff2",
+      "sourceSha256": "a4557ab88bbc6bb5272d315402d2448f92a7e53bdf3e89f1d839e95e5b67999a",
+      "extractedSha256": "a4557ab88bbc6bb5272d315402d2448f92a7e53bdf3e89f1d839e95e5b67999a"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-5.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-5.woff2",
+      "sourceSha256": "e50204d9c99dee1b284a8f5c9508295fe6209c54e089ba7146813360d9c17713",
+      "extractedSha256": "e50204d9c99dee1b284a8f5c9508295fe6209c54e089ba7146813360d9c17713"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-50.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-50.woff2",
+      "sourceSha256": "bca8897bbf2ee33d854e2d2cb19a31c66d549c2eb585af439e905378486df29e",
+      "extractedSha256": "bca8897bbf2ee33d854e2d2cb19a31c66d549c2eb585af439e905378486df29e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-51.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-51.woff2",
+      "sourceSha256": "52740303931d8b85ab9529076bf835aeaf877c56e47aead612281bc128318282",
+      "extractedSha256": "52740303931d8b85ab9529076bf835aeaf877c56e47aead612281bc128318282"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-52.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-52.woff2",
+      "sourceSha256": "b677122aea77998b4b6c991cc0268585a48690a9347bd17057ac589728176c5d",
+      "extractedSha256": "b677122aea77998b4b6c991cc0268585a48690a9347bd17057ac589728176c5d"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-53.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-53.woff2",
+      "sourceSha256": "6b91a10abb4a03d31c63d528f6ef6b0fcdf4dbe7c030d67e1943f6139c115d73",
+      "extractedSha256": "6b91a10abb4a03d31c63d528f6ef6b0fcdf4dbe7c030d67e1943f6139c115d73"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-54.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-54.woff2",
+      "sourceSha256": "713d2bb29db38602e97e272bdafa666c5b426b7b779dbf3beb32313fd95b8551",
+      "extractedSha256": "713d2bb29db38602e97e272bdafa666c5b426b7b779dbf3beb32313fd95b8551"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-55.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-55.woff2",
+      "sourceSha256": "c5cbbb60e77f863af35524ec5a6674f5ce15735f05746923caa8d07e99b55886",
+      "extractedSha256": "c5cbbb60e77f863af35524ec5a6674f5ce15735f05746923caa8d07e99b55886"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-56.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-56.woff2",
+      "sourceSha256": "365512ffc9e2717c81cf5d9af42646426d657d5494b4fd04501a5beb0af6f2e7",
+      "extractedSha256": "365512ffc9e2717c81cf5d9af42646426d657d5494b4fd04501a5beb0af6f2e7"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-57.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-57.woff2",
+      "sourceSha256": "f0e12f7e577876bf2d554e924f0a2bbce375b647d885a568b37dd5b042133ad1",
+      "extractedSha256": "f0e12f7e577876bf2d554e924f0a2bbce375b647d885a568b37dd5b042133ad1"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-58.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-58.woff2",
+      "sourceSha256": "f0dbe158fa641cc4297af81a4d44d2a9a2b775a32a96d4f665d62820ee2e6562",
+      "extractedSha256": "f0dbe158fa641cc4297af81a4d44d2a9a2b775a32a96d4f665d62820ee2e6562"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-59.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-59.woff2",
+      "sourceSha256": "cfabb52e72825965ec66b18bc1bab646d150206f2a3aa6d4fa6f29040058515e",
+      "extractedSha256": "cfabb52e72825965ec66b18bc1bab646d150206f2a3aa6d4fa6f29040058515e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-6.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-6.woff2",
+      "sourceSha256": "03de62bc4c94fcf00ad2a87ed76731c95b0852b0b41c9028844e1a05c06082c0",
+      "extractedSha256": "03de62bc4c94fcf00ad2a87ed76731c95b0852b0b41c9028844e1a05c06082c0"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-60.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-60.woff2",
+      "sourceSha256": "2101d62af080d6803513f4fe5d91aba6831b61bc95ed172dace75caa2a5b8c2d",
+      "extractedSha256": "2101d62af080d6803513f4fe5d91aba6831b61bc95ed172dace75caa2a5b8c2d"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-61.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-61.woff2",
+      "sourceSha256": "a5fdbb67e3dadebda5b447c1707fe47a2d9e40f095fb22dedc63aadf969d6609",
+      "extractedSha256": "a5fdbb67e3dadebda5b447c1707fe47a2d9e40f095fb22dedc63aadf969d6609"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-62.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-62.woff2",
+      "sourceSha256": "0a97bd54c22add0ce1fd54256f20bcafa92b8db870b3f80cefd3672da29eb3ae",
+      "extractedSha256": "0a97bd54c22add0ce1fd54256f20bcafa92b8db870b3f80cefd3672da29eb3ae"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-63.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-63.woff2",
+      "sourceSha256": "5945538dcbfc11c1db2d573e1a0889c33b90b45d8445cb9ce1f18b38db36336c",
+      "extractedSha256": "5945538dcbfc11c1db2d573e1a0889c33b90b45d8445cb9ce1f18b38db36336c"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-64.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-64.woff2",
+      "sourceSha256": "45f3ed82e9bd8231532b58a0de47d0b26fbe8e4ceba610615903e346e5213263",
+      "extractedSha256": "45f3ed82e9bd8231532b58a0de47d0b26fbe8e4ceba610615903e346e5213263"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-65.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-65.woff2",
+      "sourceSha256": "bf628db08549cbf5090c3486717d5121d48af1d82c79b6ab181ed9b49ba5e31b",
+      "extractedSha256": "bf628db08549cbf5090c3486717d5121d48af1d82c79b6ab181ed9b49ba5e31b"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-66.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-66.woff2",
+      "sourceSha256": "60e71123f0b838bf4fd52cb5de5e3d6af8e48c8f7f32481a39da625d1e63fd2e",
+      "extractedSha256": "60e71123f0b838bf4fd52cb5de5e3d6af8e48c8f7f32481a39da625d1e63fd2e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-67.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-67.woff2",
+      "sourceSha256": "d8f48bbf844eadbaa2e3db648ed6889ccb8083572437eb6f0f717f9097b9e45b",
+      "extractedSha256": "d8f48bbf844eadbaa2e3db648ed6889ccb8083572437eb6f0f717f9097b9e45b"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-68.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-68.woff2",
+      "sourceSha256": "a07d70eab2f78b6978c9e3e93056c5c3afdf649940959fa78cf345dd35b1f7a9",
+      "extractedSha256": "a07d70eab2f78b6978c9e3e93056c5c3afdf649940959fa78cf345dd35b1f7a9"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-69.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-69.woff2",
+      "sourceSha256": "50751cd23b3787eff2af23d3b9676b13cb5263e750a72fd258328f5812520b08",
+      "extractedSha256": "50751cd23b3787eff2af23d3b9676b13cb5263e750a72fd258328f5812520b08"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-7.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-7.woff2",
+      "sourceSha256": "9fa23b6cf30829d06600bda44f2b5d31880d088ef9bd5626aaf4557941457c10",
+      "extractedSha256": "9fa23b6cf30829d06600bda44f2b5d31880d088ef9bd5626aaf4557941457c10"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-70.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-70.woff2",
+      "sourceSha256": "45cb9a16cbc13eff333b49bfa5c63f0478078ac6bdc327de9d69bdb6cdd8ce2b",
+      "extractedSha256": "45cb9a16cbc13eff333b49bfa5c63f0478078ac6bdc327de9d69bdb6cdd8ce2b"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-71.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-71.woff2",
+      "sourceSha256": "ba142270184772c2bbc1985bf88e42d05e9462b14163001b8c253765c3f1d55e",
+      "extractedSha256": "ba142270184772c2bbc1985bf88e42d05e9462b14163001b8c253765c3f1d55e"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-72.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-72.woff2",
+      "sourceSha256": "5968dd127304a59f1e2ea36b875f3702dadb0a229bc87a9053727c26807a15dc",
+      "extractedSha256": "5968dd127304a59f1e2ea36b875f3702dadb0a229bc87a9053727c26807a15dc"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-73.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-73.woff2",
+      "sourceSha256": "b86248889e23aba82ffa3e7327bf94eb44a73ca14e74dd3587848ff5adc1cacf",
+      "extractedSha256": "b86248889e23aba82ffa3e7327bf94eb44a73ca14e74dd3587848ff5adc1cacf"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-74.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-74.woff2",
+      "sourceSha256": "91923c87f9f32c46056285e69b1009fbb71c0bd27a1a1f9d386bc9248217606f",
+      "extractedSha256": "91923c87f9f32c46056285e69b1009fbb71c0bd27a1a1f9d386bc9248217606f"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-75.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-75.woff2",
+      "sourceSha256": "26b9dec17f125371d5f5089f89de39094a11f98ffebb061011158d7e4aa602d0",
+      "extractedSha256": "26b9dec17f125371d5f5089f89de39094a11f98ffebb061011158d7e4aa602d0"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-76.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-76.woff2",
+      "sourceSha256": "7bf7c8fd9809004cba36338a94c338cffbce66069c2b091a7472e0b4dfa6b041",
+      "extractedSha256": "7bf7c8fd9809004cba36338a94c338cffbce66069c2b091a7472e0b4dfa6b041"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-77.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-77.woff2",
+      "sourceSha256": "fed9f7a5c10a94cbe0a7e6789512607a1abdf797ac9c6d1f2462e6bca2573734",
+      "extractedSha256": "fed9f7a5c10a94cbe0a7e6789512607a1abdf797ac9c6d1f2462e6bca2573734"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-78.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-78.woff2",
+      "sourceSha256": "5054480a15959f80c101094a5d9eb749a0c8c5654e17b3219e16f7a5abe006e0",
+      "extractedSha256": "5054480a15959f80c101094a5d9eb749a0c8c5654e17b3219e16f7a5abe006e0"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-79.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-79.woff2",
+      "sourceSha256": "6d6aedcf1f83747c7b38f7045470ba70b3352b162616313c7923a6bbde81915c",
+      "extractedSha256": "6d6aedcf1f83747c7b38f7045470ba70b3352b162616313c7923a6bbde81915c"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-8.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-8.woff2",
+      "sourceSha256": "158a0be2cbba07d17824a5ba52319a3f914c59857f4bd70a332596bbe1b1128f",
+      "extractedSha256": "158a0be2cbba07d17824a5ba52319a3f914c59857f4bd70a332596bbe1b1128f"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-80.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-80.woff2",
+      "sourceSha256": "c94541da7c8ec39d9f581019203b36f53c719151623281cc14ec9984731a1f47",
+      "extractedSha256": "c94541da7c8ec39d9f581019203b36f53c719151623281cc14ec9984731a1f47"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-81.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-81.woff2",
+      "sourceSha256": "3f24940446111010a3117ae4054c7265f9d90bfd8acc16c41a7c9092150fde3d",
+      "extractedSha256": "3f24940446111010a3117ae4054c7265f9d90bfd8acc16c41a7c9092150fde3d"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-82.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-82.woff2",
+      "sourceSha256": "f43c00b1e7e213add01d19eecf6ef2e8a96f7087b46b908df407490b72fe09d9",
+      "extractedSha256": "f43c00b1e7e213add01d19eecf6ef2e8a96f7087b46b908df407490b72fe09d9"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-83.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-83.woff2",
+      "sourceSha256": "1066b4dc2f377882adc40e8501b1fdf1ab020a6aed5522503e5b1fadfe36281a",
+      "extractedSha256": "1066b4dc2f377882adc40e8501b1fdf1ab020a6aed5522503e5b1fadfe36281a"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-84.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-84.woff2",
+      "sourceSha256": "c5026c625c58b58b56e629faf50cb622aa9f03ab223eaaab89033b6ba5960aab",
+      "extractedSha256": "c5026c625c58b58b56e629faf50cb622aa9f03ab223eaaab89033b6ba5960aab"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-85.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-85.woff2",
+      "sourceSha256": "4665f9383f65a4fb003c53808f5b91d1e93fcccd3d2d8c799cfda6e3d14656d7",
+      "extractedSha256": "4665f9383f65a4fb003c53808f5b91d1e93fcccd3d2d8c799cfda6e3d14656d7"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-86.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-86.woff2",
+      "sourceSha256": "45838ba623192deef4a4a71d1c1ddca77ea5b3281b96e3017972ce14e2f10f6d",
+      "extractedSha256": "45838ba623192deef4a4a71d1c1ddca77ea5b3281b96e3017972ce14e2f10f6d"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-87.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-87.woff2",
+      "sourceSha256": "1a109586fcc58c9daa102480dc0de03623a59be55a8726b3c7a83f19475f2f13",
+      "extractedSha256": "1a109586fcc58c9daa102480dc0de03623a59be55a8726b3c7a83f19475f2f13"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-88.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-88.woff2",
+      "sourceSha256": "8164af476b514e30654ecf3aa34edeecbad209782f4b026964032e4f594a2881",
+      "extractedSha256": "8164af476b514e30654ecf3aa34edeecbad209782f4b026964032e4f594a2881"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-89.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-89.woff2",
+      "sourceSha256": "675553f67dda471ccc684b734a07db465fb6bb9ec1ce5a70b6d6b0f9a36a7a26",
+      "extractedSha256": "675553f67dda471ccc684b734a07db465fb6bb9ec1ce5a70b6d6b0f9a36a7a26"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-9.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-9.woff2",
+      "sourceSha256": "dc5909d502de13c096a9d4b6f674433f2da1ef62f71cce1e3f43be499f1a4a52",
+      "extractedSha256": "dc5909d502de13c096a9d4b6f674433f2da1ef62f71cce1e3f43be499f1a4a52"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-90.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-90.woff2",
+      "sourceSha256": "1594e53f4ab5fe067f7ba108b65a71ed07b2fb9da68af01349b4966c871e4d36",
+      "extractedSha256": "1594e53f4ab5fe067f7ba108b65a71ed07b2fb9da68af01349b4966c871e4d36"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-91.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-91.woff2",
+      "sourceSha256": "f402c381cb2eb5c6d1e65a8bae7629b5cb97faaa42759af6874f6d33fcc98273",
+      "extractedSha256": "f402c381cb2eb5c6d1e65a8bae7629b5cb97faaa42759af6874f6d33fcc98273"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-92.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-92.woff2",
+      "sourceSha256": "a56a7e1d3efa7e7a4b30b086153398d3ed87a2b984551c046b614c03b4c3f9cd",
+      "extractedSha256": "a56a7e1d3efa7e7a4b30b086153398d3ed87a2b984551c046b614c03b4c3f9cd"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-93.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-93.woff2",
+      "sourceSha256": "06ad3ccc929aa35ffb271c64ba4b1a8a14c8a2076b583eb2b32c7169f74c33c3",
+      "extractedSha256": "06ad3ccc929aa35ffb271c64ba4b1a8a14c8a2076b583eb2b32c7169f74c33c3"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-94.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-94.woff2",
+      "sourceSha256": "fd992a95c6a01de7bfb520c01ca4ad20c60cb5a91f0fb21cf46fe1e13e78fd2b",
+      "extractedSha256": "fd992a95c6a01de7bfb520c01ca4ad20c60cb5a91f0fb21cf46fe1e13e78fd2b"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-95.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-95.woff2",
+      "sourceSha256": "b75a2da2189e8db96e83563b650fb04466ca9284d28a1e27ff4d4aaaee5d13b6",
+      "extractedSha256": "b75a2da2189e8db96e83563b650fb04466ca9284d28a1e27ff4d4aaaee5d13b6"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-96.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-96.woff2",
+      "sourceSha256": "25412edffa19ad8baf75508052ec4b5c8ecfcf75384f98b67cea291886f8d0c4",
+      "extractedSha256": "25412edffa19ad8baf75508052ec4b5c8ecfcf75384f98b67cea291886f8d0c4"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-97.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-97.woff2",
+      "sourceSha256": "d6e6ed7b0a14b508f94072aea3bb29abe236fd012ba6174b49292a6c900718e6",
+      "extractedSha256": "d6e6ed7b0a14b508f94072aea3bb29abe236fd012ba6174b49292a6c900718e6"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-98.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-98.woff2",
+      "sourceSha256": "9826143bb6278155de4f76910fd6ec34fe450385dd0d85df10e4497bb174eac7",
+      "extractedSha256": "9826143bb6278155de4f76910fd6ec34fe450385dd0d85df10e4497bb174eac7"
+    },
+    {
+      "source": "docs/界面方案/fonts/nss-400-99.woff2",
+      "destination": "docs/legacy-winui/界面方案/fonts/nss-400-99.woff2",
+      "sourceSha256": "b07e7e5e090ed9220e5fd4afc6a22339a77f63f79f1f7ac010e3b05a8849c5ce",
+      "extractedSha256": "b07e7e5e090ed9220e5fd4afc6a22339a77f63f79f1f7ac010e3b05a8849c5ce"
+    },
+    {
+      "source": "docs/界面方案/fonts/serif.css",
+      "destination": "docs/legacy-winui/界面方案/fonts/serif.css",
+      "sourceSha256": "cb01718d4b38a3bec0d54e70228830d020c27eaf94f7dee99fbe1cc7f45642f1",
+      "extractedSha256": "cb01718d4b38a3bec0d54e70228830d020c27eaf94f7dee99fbe1cc7f45642f1"
+    },
+    {
+      "source": "readme.md",
+      "destination": "docs/legacy-winui/原WinUI项目说明.md",
+      "sourceSha256": "7ee84bf3bed6d4b73d6cf9be61b56171cea2ce1f38b50970cd8a7859ddb5006a",
+      "extractedSha256": "7ee84bf3bed6d4b73d6cf9be61b56171cea2ce1f38b50970cd8a7859ddb5006a"
+    }
+  ]
+}

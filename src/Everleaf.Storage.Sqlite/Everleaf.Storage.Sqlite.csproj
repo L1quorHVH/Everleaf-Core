@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Everleaf.Application/Everleaf.Application.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.34" />
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+    <EmbeddedResource Include="Storage/schema.sql" LogicalName="Everleaf.Core.Storage.schema.sql" />
+    <InternalsVisibleTo Include="Everleaf.StorageChecks" />
+  </ItemGroup>
+</Project>

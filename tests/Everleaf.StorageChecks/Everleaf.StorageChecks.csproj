@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Everleaf.Core/Everleaf.Core.csproj" />
+    <ProjectReference Include="../../src/Everleaf.Storage.Sqlite/Everleaf.Storage.Sqlite.csproj" />
+    <ProjectReference Include="../../src/Everleaf.Export.Docx/Everleaf.Export.Docx.csproj" />
+  </ItemGroup>
+</Project>
