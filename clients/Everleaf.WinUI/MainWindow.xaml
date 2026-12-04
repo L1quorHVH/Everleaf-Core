@@ -1,0 +1,446 @@
+<Window x:Class="Everleaf.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:editor="using:Everleaf.Editor" Title="青笺 · Everleaf">
+    <Window.SystemBackdrop><MicaBackdrop /></Window.SystemBackdrop>
+    <Grid x:Name="Root" RequestedTheme="Dark" Background="{ThemeResource ShellBrush}" SizeChanged="Root_SizeChanged">
+        <Grid.Resources>
+            <CollectionViewSource x:Key="ShelfGroups" IsSourceGrouped="True" ItemsPath="Items" />
+            <Style x:Key="BriefLink" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                <Setter Property="MinHeight" Value="24" />
+                <Setter Property="FontSize" Value="11" />
+            </Style>
+            <Style x:Key="OutlineInput" TargetType="TextBox">
+                <Setter Property="Background" Value="{ThemeResource PaperBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource RuleBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Foreground" Value="{ThemeResource InkBrush}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Padding" Value="10,8" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="AcceptsReturn" Value="True" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+        </Grid.Resources>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="B" Modifiers="Control,Shift" Invoked="ShelfShortcut" />
+            <KeyboardAccelerator Key="F" Modifiers="Control,Shift" Invoked="FocusShortcut" />
+            <KeyboardAccelerator Key="Escape" Invoked="EscapeShortcut" />
+            <KeyboardAccelerator Key="B" Modifiers="Control,Menu" Invoked="OutlineShortcut" />
+            <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="SearchShortcut" />
+        </Grid.KeyboardAccelerators>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid x:Name="WindowChrome" Background="{ThemeResource ChromeBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" /><ColumnDefinition x:Name="CaptionSpace" Width="144" />
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="Breadcrumb" Orientation="Horizontal" Spacing="5" Margin="14,0,5,0" VerticalAlignment="Center">
+                <Image Width="24" Height="24" AutomationProperties.Name="青笺 Everleaf"
+                       ToolTipService.ToolTip="青笺 · Everleaf">
+                    <Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Brand/everleaf-icon.svg" /></Image.Source>
+                </Image>
+                <TextBlock x:Name="BrandLabel" Text="青笺" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{ThemeResource InkBrush}" Margin="3,0,0,0" />
+                <Button x:Name="ShelfButton" Content="书架" Click="Shelf_Click" Style="{StaticResource GhostButton}"
+                        ToolTipService.ToolTip="返回书架" />
+                <TextBlock x:Name="BookSeparator" Text="/" FontSize="11" Foreground="{ThemeResource QuietBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="BookLabel" FontSize="12" Foreground="{ThemeResource QuietBrush}" TextTrimming="CharacterEllipsis"
+                           MaxWidth="160" VerticalAlignment="Center" />
+                <TextBlock x:Name="ChapterSeparator" Text="/" FontSize="11" Foreground="{ThemeResource QuietBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="ChapterCrumb" FontSize="12" Foreground="{ThemeResource InkBrush}" TextTrimming="CharacterEllipsis"
+                           MaxWidth="190" VerticalAlignment="Center" />
+            </StackPanel>
+            <!-- 空白区域作为系统拖动区，左右两侧的按钮保持原生点击与焦点。 -->
+            <Grid x:Name="DragRegion" Grid.Column="1" Background="Transparent" />
+            <StackPanel x:Name="WritingActions" Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,5,0">
+                <Button x:Name="SearchButton" Click="Search_Click" Style="{StaticResource IconButton}"
+                        AutomationProperties.Name="查找稿件" ToolTipService.ToolTip="查找稿件 (Ctrl+F)">
+                    <FontIcon Glyph="&#xE721;" FontSize="14" />
+                </Button>
+                <Button x:Name="ExportButton" Style="{StaticResource IconButton}" IsEnabled="False"
+                        AutomationProperties.Name="导出" ToolTipService.ToolTip="导出">
+                    <FontIcon Glyph="&#xE896;" FontSize="14" />
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Name="ExportBookTextAction" Text="整书 TXT…" Click="ExportBookText_Click" />
+                            <MenuFlyoutItem x:Name="ExportBookDocxAction" Text="整书 DOCX…" Click="ExportBookDocx_Click" />
+                            <MenuFlyoutItem x:Name="ExportChapterAction" Text="当前章 TXT…" Click="Export_Click" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem Text="导出全部数据 ZIP…" Click="ExportData_Click" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Button x:Name="NavigationButton" Click="Navigation_Click" Style="{StaticResource IconButton}"
+                        AutomationProperties.Name="卷章目录" ToolTipService.ToolTip="显示或隐藏卷章目录">
+                    <FontIcon Glyph="&#xE8FD;" FontSize="14" />
+                </Button>
+                <Button x:Name="SettingsButton" Click="Settings_Click" Style="{StaticResource IconButton}"
+                        AutomationProperties.Name="设置" ToolTipService.ToolTip="设置">
+                    <FontIcon Glyph="&#xE713;" FontSize="14" />
+                </Button>
+                <Button x:Name="ManuscriptButton" Style="{StaticResource IconButton}"
+                        AutomationProperties.Name="稿件操作" ToolTipService.ToolTip="稿件操作">
+                    <FontIcon Glyph="&#xE712;" FontSize="14" />
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Name="SaveButton" Text="保存稿件" Click="Save_Click" IsEnabled="False" />
+                            <MenuFlyoutItem Text="查找…" Click="Search_Click" />
+                            <MenuFlyoutItem Text="版本历史…" Click="Versions_Click" />
+                            <MenuFlyoutItem Text="回收站…" Click="Trash_Click" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="MarkDoneAction" Text="将本章标记为完成" Click="MarkDone_Click" />
+                            <MenuFlyoutItem x:Name="CloseoutAction" Text="收工" Click="Closeout_Click" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Border x:Name="FocusDivider" Width="1" Height="16" Background="{ThemeResource RuleBrush}" Margin="5,0" />
+                <Button x:Name="FocusButton" Click="Focus_Click" Style="{StaticResource IconButton}"
+                        AutomationProperties.Name="沉浸写作" ToolTipService.ToolTip="沉浸写作 (Ctrl+Shift+F)">
+                    <FontIcon x:Name="FocusGlyph" Glyph="&#xE740;" FontSize="14" />
+                </Button>
+            </StackPanel>
+            <StackPanel x:Name="LabActions" Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Visibility="Collapsed">
+                <Button Content="载入短样例" Click="ShortSample_Click" Style="{StaticResource GhostButton}" />
+                <Button Content="载入 5000 字" Click="LongSample_Click" Style="{StaticResource GhostButton}" />
+                <Button Content="查看输入框" Click="ShowInputProxy_Click" Style="{StaticResource GhostButton}" />
+            </StackPanel>
+            <Border Grid.ColumnSpan="4" Height="1" Background="{ThemeResource RuleBrush}" VerticalAlignment="Bottom" IsHitTestVisible="False" />
+        </Grid>
+        <StackPanel Grid.Row="1" Margin="22,0,22,0">
+            <TextBlock x:Name="Notice" Margin="0,0,0,8" Visibility="Collapsed" TextWrapping="Wrap"
+                       Foreground="{ThemeResource AccentBrush}" AutomationProperties.LiveSetting="Polite" />
+            <InfoBar x:Name="BackupInfo" Severity="Warning" IsOpen="False" />
+        </StackPanel>
+        <Grid x:Name="WriterPage" Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="NavSpace" Width="0" /><ColumnDefinition Width="*" /><ColumnDefinition x:Name="OutlineSpace" Width="0" />
+            </Grid.ColumnDefinitions>
+            <Grid Grid.Column="1" Background="{ThemeResource ShellBrush}">
+                <editor:EditorHost x:Name="Editor" IsEnabled="False">
+                    <editor:EditorHost.ChapterHeader>
+                        <StackPanel x:Name="PaperHeading" Spacing="6">
+                            <TextBlock x:Name="ChapterTitle" Text="正在打开稿件…" FontSize="28" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" Foreground="{ThemeResource InkBrush}" />
+                            <TextBlock x:Name="HeaderWordCount" FontSize="12" Foreground="{ThemeResource QuietBrush}" />
+                            <StackPanel x:Name="BriefStrip" Margin="0,8,0,0" Spacing="8">
+                                <Grid MinHeight="24" ColumnSpacing="7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="情节点" FontSize="11" Foreground="{ThemeResource QuietBrush}" VerticalAlignment="Center" />
+                                    <Grid x:Name="BriefItems" Grid.Column="1" SizeChanged="BriefItems_SizeChanged" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <Button x:Name="BeatChipOne" Style="{StaticResource PillButton}" Click="BeatChip_Click" Visibility="Collapsed">
+                                                <TextBlock x:Name="BeatTextOne" TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                            <Button x:Name="BeatChipTwo" Style="{StaticResource PillButton}" Click="BeatChip_Click" Visibility="Collapsed">
+                                                <TextBlock x:Name="BeatTextTwo" TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                            <Button x:Name="BeatChipThree" Style="{StaticResource PillButton}" Click="BeatChip_Click" Visibility="Collapsed">
+                                                <TextBlock x:Name="BeatTextThree" TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                            <TextBlock x:Name="BriefOverflow" FontSize="11" Foreground="{ThemeResource QuietBrush}"
+                                                       VerticalAlignment="Center" Visibility="Collapsed" />
+                                            <TextBlock x:Name="BriefEmpty" Text="未添加" FontSize="11" Foreground="{ThemeResource QuietBrush}"
+                                                       VerticalAlignment="Center" Visibility="Collapsed" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Button x:Name="OutlineButton" Grid.Column="2" Content="展开章纲" Click="Outline_Click"
+                                            Style="{StaticResource BriefLink}" ToolTipService.ToolTip="展开或收起章纲 (Ctrl+Alt+B)" />
+                                </Grid>
+                                <Border Height="1" Background="{ThemeResource RuleBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </editor:EditorHost.ChapterHeader>
+                </editor:EditorHost>
+                <TextBlock x:Name="EmptyWriter" Text="在目录中新建一章，开始写作。"
+                           Foreground="{ThemeResource QuietBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+            </Grid>
+            <Grid x:Name="NavPane" Width="264" HorizontalAlignment="Left" Background="{ThemeResource PanelBrush}"
+                  BorderBrush="{ThemeResource RuleBrush}" BorderThickness="0,0,1,0" Visibility="Collapsed" Padding="12,12,12,6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Spacing="4" Margin="6,2,6,10">
+                    <TextBlock x:Name="RailBookTitle" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis"
+                               Foreground="{ThemeResource InkBrush}" />
+                    <TextBlock x:Name="RailToday" FontSize="12" Foreground="{ThemeResource QuietBrush}" />
+                    <TextBlock Text="卷章结构" FontSize="11" Foreground="{ThemeResource QuietBrush}" Margin="0,13,0,0" />
+                </StackPanel>
+                <ListView x:Name="ChapterList" Grid.Row="1" AutomationProperties.Name="卷章目录"
+                          DoubleTapped="ChapterList_DoubleTapped" KeyDown="ChapterList_KeyDown">
+                    <ListView.Resources>
+                        <SolidColorBrush x:Key="ListViewItemBackground" Color="Transparent" />
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="MinHeight" Value="33" />
+                            <Setter Property="Padding" Value="8,0" />
+                        </Style>
+                    </ListView.Resources>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Label}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource InkBrush}" />
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="5" Margin="0,8,0,0">
+                    <Button x:Name="NewVolumeButton" Content="新卷" Click="NewVolume_Click" Style="{StaticResource GhostButton}" />
+                    <Button x:Name="NewChapterButton" Content="新章" Click="NewChapter_Click" Style="{StaticResource GhostButton}" />
+                    <Button x:Name="RenameEntryButton" Content="改名" Click="RenameEntry_Click" Style="{StaticResource GhostButton}" />
+                    <Button Content="打开" Click="OpenChapter_Click" Style="{StaticResource GhostButton}" />
+                </StackPanel>
+                <StackPanel Grid.Row="3" Margin="-12,8,-12,0">
+                    <Border Height="1" Background="{ThemeResource RuleBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="12,4,12,0">
+                        <Button Content="版本" Click="Versions_Click" Style="{StaticResource GhostButton}"
+                                ToolTipService.ToolTip="打开版本历史" />
+                        <Button x:Name="DirectoryOutlineButton" Content="章纲" Click="Outline_Click" Style="{StaticResource GhostButton}"
+                                ToolTipService.ToolTip="展开或收起章纲 (Ctrl+Alt+B)" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <Border x:Name="OutlinePane" Grid.Column="2" Width="292" HorizontalAlignment="Right"
+                    Visibility="Collapsed" Background="{ThemeResource PanelBrush}" BorderBrush="{ThemeResource RuleBrush}" BorderThickness="1,0,0,0">
+                <ScrollViewer Padding="18,16">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock x:Name="OutlineChapterTitle" FontSize="12" Foreground="{ThemeResource QuietBrush}"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="×" Click="Outline_Click" Style="{StaticResource BriefLink}"
+                                    AutomationProperties.Name="收起章纲" ToolTipService.ToolTip="收起章纲" />
+                        </Grid>
+                        <Border Height="1" Background="{ThemeResource RuleBrush}" />
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="本章摘要" Foreground="{ThemeResource QuietBrush}" FontSize="11" />
+                            <TextBox x:Name="SummaryInput" Style="{StaticResource OutlineInput}" MinHeight="78"
+                                     PlaceholderText="简要记录这一章讲什么" AutomationProperties.Name="本章摘要" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="情节点" Foreground="{ThemeResource QuietBrush}" FontSize="11" />
+                            <TextBox x:Name="BeatsInput" Style="{StaticResource OutlineInput}" MinHeight="102"
+                                     PlaceholderText="每行填写一个情节点" AutomationProperties.Name="情节点，每行一条" />
+                        </StackPanel>
+                        <Button x:Name="SaveOutlineButton" Content="保存章纲" Click="SaveOutline_Click"
+                                Style="{StaticResource PrimaryLink}" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="CommentHeading" Text="本章批注" FontSize="11"
+                                   Foreground="{ThemeResource QuietBrush}" Margin="0,8,0,0" />
+                        <ItemsControl x:Name="ChapterComments">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,6" ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <Button Click="JumpComment_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                Style="{StaticResource GhostButton}">
+                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                        </Button>
+                                        <Button Grid.Column="1" Content="移除" Click="RemoveComment_Click" IsEnabled="{Binding CanRemove}"
+                                                Style="{StaticResource GhostButton}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+        <Grid x:Name="ShelfPage" Grid.Row="2" Visibility="Collapsed">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid x:Name="ShelfSidebar" Width="206" Padding="14,14,14,10" BorderBrush="{ThemeResource RuleBrush}"
+                  BorderThickness="0,0,1,0" Background="{ThemeResource PanelBrush}">
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <TextBlock Text="系列" FontSize="11" Margin="6,0,0,8" Foreground="{ThemeResource QuietBrush}" />
+                <ListView x:Name="SeriesRail" Grid.Row="1" AutomationProperties.Name="按系列筛选" SelectionMode="Single"
+                          SelectionChanged="SeriesFilter_Changed">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="MinHeight" Value="32" />
+                            <Setter Property="Padding" Value="7,0" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnSpacing="7">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Label}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource InkBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="11" Foreground="{ThemeResource QuietBrush}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <StackPanel Grid.Row="2" Spacing="3">
+                    <Border Height="1" Margin="0,0,0,5" Background="{ThemeResource RuleBrush}" />
+                    <Grid>
+                        <Button Content="回收站" Click="ShelfTrash_Click" Style="{StaticResource GhostButton}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+                        <TextBlock x:Name="ShelfTrashCount" HorizontalAlignment="Right" Margin="0,0,7,0" VerticalAlignment="Center"
+                                   FontSize="11" Foreground="{ThemeResource QuietBrush}" IsHitTestVisible="False" />
+                    </Grid>
+                    <Button x:Name="ShelfBackup" Content="备份与恢复" Click="ShelfBackup_Click" Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+                    <Button Content="设置" Click="Settings_Click" Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+                </StackPanel>
+            </Grid>
+            <Grid Grid.Column="1" Padding="24,16,24,0" RowSpacing="8">
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="SeriesFilter" AutomationProperties.Name="按系列筛选" MinWidth="86" MaxWidth="160"
+                            Style="{StaticResource ChoiceButton}" />
+                    <Button x:Name="ShelfTrashNarrow" Content="回收站" Click="ShelfTrash_Click" Style="{StaticResource GhostButton}" />
+                    <Button x:Name="NewBookButton" Content="+ 新书" Click="NewBook_Click" Style="{StaticResource PrimaryLink}" />
+                    <Button x:Name="NewSeriesButton" Content="新建系列" Click="NewSeries_Click" Style="{StaticResource GhostButton}" />
+                </StackPanel>
+                <GridView Grid.Row="1" ItemsSource="{Binding Source={StaticResource ShelfGroups}}" SelectionMode="None"
+                          IsItemClickEnabled="False" AutomationProperties.Name="作品书架">
+                    <GridView.Header>
+                        <StackPanel Spacing="12" Margin="0,0,0,12">
+                            <Grid x:Name="ResumeCard" Visibility="Collapsed" Padding="14,12" ColumnSpacing="12" MinHeight="82"
+                                  CornerRadius="9" Background="{ThemeResource PanelBrush}" BorderBrush="{ThemeResource RuleBrush}" BorderThickness="1">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Border Width="42" Height="55" CornerRadius="4" Background="{ThemeResource SealBrush}">
+                                    <TextBlock x:Name="ResumeSeal" FontFamily="SimSun" FontSize="25" Foreground="#FFF7ED"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ResumeTitle" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                               Foreground="{ThemeResource InkBrush}" />
+                                    <TextBlock x:Name="ResumeDetails" FontSize="12" TextTrimming="CharacterEllipsis"
+                                               Foreground="{ThemeResource QuietBrush}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Content="继续写作 →" Click="Continue_Click" Style="{StaticResource PrimaryLink}" VerticalAlignment="Center" />
+                            </Grid>
+                            <StackPanel x:Name="ShelfEmpty" Visibility="Collapsed" Padding="16,18" Spacing="9">
+                                <TextBlock x:Name="ShelfEmptyText" Foreground="{ThemeResource QuietBrush}" />
+                                <Button x:Name="FirstBookButton" Content="写第一本书" Click="NewBook_Click" Style="{StaticResource PrimaryLink}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </GridView.Header>
+                    <GridView.ItemsPanel>
+                        <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" ItemWidth="248" ItemHeight="88" /></ItemsPanelTemplate>
+                    </GridView.ItemsPanel>
+                    <GridView.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnSpacing="10" Margin="0,8,8,5">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{ThemeResource QuietBrush}" />
+                                        <Border Grid.Column="1" Height="1" Background="{ThemeResource RuleBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </GridView.GroupStyle>
+                    <GridView.ItemContainerStyle>
+                        <Style TargetType="GridViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0" />
+                        </Style>
+                    </GridView.ItemContainerStyle>
+                    <GridView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,8,8" Background="{ThemeResource PanelBrush}" CornerRadius="7"
+                                  BorderBrush="{ThemeResource RuleBrush}" BorderThickness="1">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Button Click="BookCard_Click" Style="{StaticResource GhostButton}" Padding="9,6" HorizontalAlignment="Stretch"
+                                        VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}">
+                                    <Grid ColumnSpacing="9">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <Border Width="32" Height="43" CornerRadius="3" Background="{ThemeResource SealBrush}">
+                                            <TextBlock Text="{Binding Badge}" FontFamily="SimSun" FontSize="19" Foreground="#FFF7ED"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{ThemeResource InkBrush}" />
+                                            <TextBlock Text="{Binding Details}" FontSize="11" Foreground="{ThemeResource QuietBrush}" />
+                                            <TextBlock Text="{Binding Updated}" FontSize="11" Foreground="{ThemeResource QuietBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Content="编辑" VerticalAlignment="Center" Margin="0,0,3,0"
+                                        Click="EditBook_Click" Style="{StaticResource BriefLink}" IsEnabled="{Binding CanEdit}" />
+                            </Grid>
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+            </Grid>
+        </Grid>
+        <Grid x:Name="StatusBar" Grid.Row="3" Padding="14,0,12,0" MinHeight="30" ColumnSpacing="12"
+              Background="{ThemeResource ChromeBrush}" BorderBrush="{ThemeResource RuleBrush}" BorderThickness="0,1,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="SaveIndicator" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse x:Name="SaveDot" Width="4" Height="4" Fill="{ThemeResource SavedBrush}" VerticalAlignment="Center" Visibility="Collapsed" />
+                <TextBlock x:Name="Status" Text="正在打开稿件…" FontSize="11" Foreground="{ThemeResource QuietBrush}"
+                           VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+            <Button x:Name="Counts" Grid.Column="1" Style="{StaticResource BriefLink}" Click="Counts_Click"
+                    ToolTipService.ToolTip="切换含标点与不含标点的字数" />
+            <TextBlock x:Name="Progress" Grid.Column="2" FontSize="11" Foreground="{ThemeResource QuietBrush}" VerticalAlignment="Center"
+                       HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="ShelfStats" Grid.ColumnSpan="3" FontSize="11" Foreground="{ThemeResource QuietBrush}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+            <Button x:Name="BackupButton" Grid.Column="3" Content="仅本机备份" IsEnabled="False"
+                    Style="{StaticResource BriefLink}" ToolTipService.ToolTip="备份与恢复">
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem x:Name="ManualBackupAction" Text="立即备份…" Click="ManualBackup_Click" />
+                        <MenuFlyoutItem Text="从备份恢复…" Click="RestoreBackup_Click" />
+                        <MenuFlyoutItem x:Name="BackupSettingsAction" Text="备份设置…" Click="BackupSettings_Click" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+        <Grid x:Name="SettingsPage" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed" RowSpacing="8">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0.85,1">
+                    <GradientStop x:Name="SettingsAmbientTop" Color="#211C16" Offset="0" />
+                    <GradientStop x:Name="SettingsAmbientBottom" Color="#161410" Offset="1" />
+                </LinearGradientBrush>
+            </Grid.Background>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="26,18,26,5" MaxWidth="920" HorizontalAlignment="Stretch">
+                <Button x:Name="SettingsBackButton" Click="SettingsBack_Click" Style="{StaticResource IconButton}"
+                        AutomationProperties.Name="返回" ToolTipService.ToolTip="返回 (Esc)" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE72B;" FontSize="14" />
+                </Button>
+                <TextBlock Text="设置" FontSize="29" FontWeight="SemiBold" VerticalAlignment="Center"
+                           AutomationProperties.HeadingLevel="Level1" Foreground="{ThemeResource InkBrush}" />
+            </StackPanel>
+            <!-- 用视口限制宽度，卡片随窗口和滚动条占用的空间一起收缩。 -->
+            <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" Margin="26,4,26,12" MaxWidth="920"
+                          HorizontalContentAlignment="Stretch" HorizontalScrollMode="Disabled"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="SettingsGroups" Spacing="18" />
+            </ScrollViewer>
+            <Border Grid.Row="2" Background="{ThemeResource SettingsGlassBrush}"
+                    BorderBrush="{ThemeResource RuleBrush}" BorderThickness="0,1,0,0">
+                <Grid MaxWidth="920" Margin="26,0" Padding="0,9" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="SettingsNotice" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite" Foreground="{ThemeResource QuietBrush}" />
+                    <Button x:Name="SettingsApplyButton" Grid.Column="1" Content="应用" Click="SettingsApply_Click"
+                            Style="{StaticResource PrimaryLink}" MinWidth="76" />
+                </Grid>
+            </Border>
+        </Grid>
+        <Border x:Name="MaintenancePane" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed" Background="{ThemeResource ShellBrush}">
+            <StackPanel Spacing="12" MaxWidth="480" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock x:Name="MaintenanceText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                <Button x:Name="RecoveryButton" Content="从备份恢复…" Click="RestoreBackup_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

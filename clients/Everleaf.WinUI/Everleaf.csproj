@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>Everleaf</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>青笺 · Everleaf</Product>
+    <Description>Windows 本地长篇写作应用</Description>
+    <ApplicationIcon>Assets/Brand/everleaf.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64;x86</Platforms>
+    <!-- VS 的运行平台必须与 Win2D、SQLite 和 Windows App SDK 的原生依赖架构一致。 -->
+    <PlatformTarget Condition="'$(Platform)' == 'x86'">x86</PlatformTarget>
+    <PlatformTarget Condition="'$(Platform)' != 'x86'">x64</PlatformTarget>
+    <RuntimeIdentifiers>win-x64;win-x86</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <WinUISDKReferences>false</WinUISDKReferences>
+    <XamlSavedStateFileName>Everleaf.Xaml.Build.xml</XamlSavedStateFileName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <!-- 首版保留反射与 WinRT 绑定依赖，按设计决策 C-21 禁用裁剪。 -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="Assets/Brand/*.svg" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets/Brand/*.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Manifest Include="$(ApplicationManifest)" />
+    <ProjectReference Include="../../src/Everleaf.Hosting/Everleaf.Hosting.csproj" />
+    <ProjectReference Include="../../src/Everleaf.Export.Docx/Everleaf.Export.Docx.csproj" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+  </ItemGroup>
+  <!-- 设计时只刷新编辑器用的 XAML 代码，不能把正式构建的状态也标记成最新。 -->
+  <Target Name="UseEverleafDesignTimeXamlState" BeforeTargets="DesignTimeMarkupCompilationCT">
+    <PropertyGroup>
+      <XamlSavedStateFilePath>$(IntermediateOutputPath)Everleaf.Xaml.DesignTime.xml</XamlSavedStateFilePath>
+    </PropertyGroup>
+  </Target>
+  <!-- 非 MSIX 发布未自动纳入应用自己的 XBF/PRI；保持与可运行构建目录一致。 -->
+  <Target Name="IncludeEverleafXamlResourcesInPublish" AfterTargets="ComputeFilesToPublish">
+    <Error Condition="!Exists('$(TargetDir)App.xbf')" Text="Publish requires the compiled App.xbf resource." />
+    <Error Condition="!Exists('$(TargetDir)$(AssemblyName).pri')" Text="Publish requires the application PRI resource index." />
+    <ItemGroup>
+      <_EverleafXamlPublish Include="$(TargetDir)**/*.xbf" />
+      <ResolvedFileToPublish Include="@(_EverleafXamlPublish)">
+        <RelativePath>%(_EverleafXamlPublish.RecursiveDir)%(_EverleafXamlPublish.Filename)%(_EverleafXamlPublish.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="$(TargetDir)$(AssemblyName).pri">
+        <RelativePath>$(AssemblyName).pri</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Everleaf.Hosting/Everleaf.Hosting.csproj" />
+    <ProjectReference Include="../../src/Everleaf.Export.Docx/Everleaf.Export.Docx.csproj" />
+    <Compile Include="../../clients/Everleaf.WinUI/Client/WorkspaceClient.cs" Link="WorkspaceClient.cs" />
+    <Compile Include="../../clients/Everleaf.WinUI/Client/WorkspaceEditor.cs" Link="WorkspaceEditor.cs" />
+    <Compile Include="../../clients/Everleaf.WinUI/Client/WorkspaceBackups.cs" Link="WorkspaceBackups.cs" />
+  </ItemGroup>
+</Project>

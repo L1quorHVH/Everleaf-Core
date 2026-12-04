@@ -1,5 +1,7 @@
 # Everleaf-Core
 
+此处为 `clients/winui` 分支：在共享核心上保留并适配原 WinUI 客户端。纯核心开发使用 [main](https://github.com/L1quorHVH/Everleaf-Core/tree/main)；Windows 客户端构建入口为 `Everleaf.WinUI.sln`，接入与验证见 [客户端说明](clients/README.md)。
+
 Everleaf-Core 是青笺的无界面写作核心，负责作品与卷章、结构化正文、编辑规则、持久化、历史、搜索、备份及导出。首个目标客户端是 Avalonia，后续允许 WinUI、Electron 和其他技术栈接入。
 
 当前已完成**独立基线与第一版工作区会话 API**，采用 .NET 10。客户端可通过统一入口创建作品和章节、提交编辑、撤销重做、保存正文与章纲、切章、准备整书导出和安全关闭。状态以不可变快照及异步状态流提供，不依赖 UI 线程。
@@ -85,7 +87,7 @@ Require(await workspace.FlushAsync());
 
 来源为相邻的 `Everleaf` 工作区，提取日期为 2026-12-04。来源 HEAD 为 `6459af7ee08a79ce8ce570e8f60a56ccb6814f5c`，提取的是含未提交改动的当前文件，不是该提交的纯检出。逐文件来源摘要见 [提取来源](docs/提取来源.json)。
 
-代码仓库为 [L1quorHVH/Everleaf-Core](https://github.com/L1quorHVH/Everleaf-Core)。后续核心代码与规划以本目录为工作位置，提取来源清单记录的是初始快照，后续修改以版本记录为准。旧 WinUI 适配及旧仓库维护调整属于后续阶段。
+代码仓库为 [L1quorHVH/Everleaf-Core](https://github.com/L1quorHVH/Everleaf-Core)。后续核心代码与规划以本目录为工作位置，提取来源清单记录的是初始快照，后续修改以版本记录为准。本分支已完成 WinUI 的核心接入；旧仓库及其未提交文件保持原样。
 
 本项目采用 [MIT License](LICENSE)，版权署名沿用远程仓库的 `2026 L1quorHVH`。第三方排序算法许可保留于 `third_party/fractional-indexing/LICENSE`。
 
