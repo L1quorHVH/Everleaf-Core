@@ -1,0 +1,29 @@
+pkgname=everleaf-bin
+pkgver=0.1.0preview1
+pkgrel=1
+pkgdesc="Everleaf desktop writing studio · 青笺 (Avalonia preview)"
+arch=('x86_64')
+url="https://github.com/L1quorHVH/Everleaf-Core/tree/clients/avalonia"
+license=('MIT' 'OFL-1.1' 'Apache-2.0' 'CC0-1.0')
+depends=('glibc' 'libgcc' 'libstdc++' 'icu' 'libssl.so=3-64' 'zlib' 'krb5' 'fontconfig'
+         'libx11' 'libice' 'libsm' 'libxcursor' 'libxext' 'libxfixes' 'libxi'
+         'libxrandr' 'libglvnd' 'libxkbcommon-x11' 'dbus' 'hicolor-icon-theme')
+optdepends=('xorg-xwayland: run on a Wayland desktop'
+            'noto-fonts-cjk: Chinese interface glyphs when no CJK fonts are installed'
+            'xdg-desktop-portal: integrate the desktop file chooser'
+            'gtk3: fallback file dialogs')
+provides=("everleaf=$pkgver")
+conflicts=('everleaf')
+options=('!strip' '!debug' '!lto')
+source=('everleaf.tar.gz')
+sha256sums=('ARCHIVE_SHA256')
+
+package() {
+    install -d "$pkgdir/opt/everleaf"
+    cp -R Everleaf/. "$pkgdir/opt/everleaf/"
+    chmod 755 "$pkgdir/opt/everleaf/Everleaf.Avalonia"
+    install -Dm755 "$startdir/everleaf" "$pkgdir/usr/bin/everleaf"
+    install -Dm644 "$startdir/everleaf.desktop" "$pkgdir/usr/share/applications/everleaf.desktop"
+    install -Dm644 "$startdir/everleaf.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/everleaf.svg"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" Everleaf/licenses/* Everleaf/Assets/{NOTICE,OFL}.txt
+}

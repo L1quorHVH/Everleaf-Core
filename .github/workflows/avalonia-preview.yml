@@ -1,0 +1,83 @@
+name: Publish Everleaf Avalonia Preview 1
+on:
+  push:
+    branches: [release/avalonia-v0.1.0-preview.1]
+    paths: ['.github/workflows/avalonia-preview.yml', 'packaging/preview1/**']
+
+concurrency: everleaf-avalonia-preview-1
+permissions:
+  contents: read
+env:
+  SOURCE: 9e7ea136cae3c3493f11a7ecd60066aa01b0597d
+  TAG: v0.1.0-preview.1
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  preview:
+    if: github.repository == 'L1quorHVH/Everleaf-Core'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: release
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE }}
+          path: app
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check release target and desktop interactions
+        run: |
+          test "$(git -C app rev-parse HEAD)" = "$SOURCE"
+          dotnet run --project app/tests/Everleaf.AvaloniaChecks -c Release
+      - name: Build Windows and Linux desktop applications
+        run: |
+          for rid in win-x64 linux-x64; do
+            dotnet publish app/clients/Everleaf.Avalonia -c Release -r "$rid" --self-contained true -p:PublishTrimmed=false -p:DebugType=None -o "$PWD/out/$rid/Everleaf"
+            python3 release/packaging/preview1/notices.py "$rid"
+          done
+          rm -f 'out/linux-x64/Everleaf/打开雾港示例.cmd'
+          chmod +x out/linux-x64/Everleaf/Everleaf.Avalonia
+          test -f out/win-x64/Everleaf/Everleaf.Avalonia.exe
+          test -f 'out/win-x64/Everleaf/打开雾港示例.cmd'
+          mkdir dist
+          (cd out/win-x64 && zip -qr "../../dist/Everleaf-$TAG-win-x64.zip" Everleaf)
+          tar -C out/linux-x64 -czf "dist/Everleaf-$TAG-linux-x64.tar.gz" Everleaf
+      - name: Build and inspect native Arch package
+        run: |
+          mkdir arch
+          cp release/packaging/preview1/arch/* arch/
+          cp "dist/Everleaf-$TAG-linux-x64.tar.gz" arch/everleaf.tar.gz
+          cd arch
+          sed -i "s/ARCHIVE_SHA256/$(sha256sum everleaf.tar.gz | cut -d' ' -f1)/" PKGBUILD
+          docker run --rm --network none -v "$PWD:/build" -w /build archlinux:base-devel bash -ec '
+            useradd -m builder
+            chown -R builder:builder /build
+            runuser -u builder -- makepkg --nodeps --nosign --noconfirm
+            pacman -Qip ./*.pkg.tar.zst
+            pacman -Qlp ./*.pkg.tar.zst > files.txt
+            grep -F /opt/everleaf/Everleaf.Avalonia files.txt
+            grep -F /usr/bin/everleaf files.txt
+            chmod a+r ./*.pkg.tar.zst'
+          cp ./*.pkg.tar.zst ../dist/
+      - name: Check archives and generate checksums
+        run: |
+          cd dist
+          unzip -tq *.zip
+          tar -tzf *.tar.gz > ../linux-files.txt
+          grep -Fx Everleaf/Everleaf.Avalonia ../linux-files.txt
+          test "$(find . -type f | wc -l)" -eq 3
+          sha256sum *.zip *.tar.gz *.pkg.tar.zst > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Verify draft assets and publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 release/packaging/preview1/publish.py

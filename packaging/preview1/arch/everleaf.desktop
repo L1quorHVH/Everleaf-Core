@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Everleaf
+Name[zh_CN]=Everleaf 青笺
+GenericName=Writing Studio
+GenericName[zh_CN]=小说写作
+Comment=Write, organize and review manuscripts
+Comment[zh_CN]=写作、整理和批注小说手稿
+Exec=everleaf
+TryExec=everleaf
+Icon=everleaf
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=writing;novel;manuscript;
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=Open example library
+Name[zh_CN]=打开雾港示例
+Exec=everleaf --demo
