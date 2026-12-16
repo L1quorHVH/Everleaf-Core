@@ -1,0 +1,13 @@
+const fs=require('fs'),path=require('path');
+const root=path.resolve('docs/avalonia');
+const read=f=>fs.readFileSync(path.resolve(root,f),'utf8');
+const base64=f=>fs.readFileSync(path.resolve(root,f)).toString('base64');
+let html=read('index.html');
+const css=read('serif.css').replace(/url\('([^']+)'\)/g,(_,f)=>'url(data:font/woff2;base64,'+base64(f)+')')+read('studio.css');
+const ofl=read('../legacy-winui/界面方案/fonts/OFL.txt');
+html=html.replace(/<link rel="stylesheet".*?<\/head>/,()=>'<style>'+css+'</style></head>').replace('<script src="studio.js"></script>',()=>'<script>'+read('studio.js')+'</script>');
+html=html.replaceAll('url(coast.png)','var(--coast)').replace('</head>',()=>'<script>const imageBytes=Uint8Array.from(atob("'+base64('coast.png')+'"),c=>c.charCodeAt(0));document.documentElement.style.setProperty("--coast","url("+URL.createObjectURL(new Blob([imageBytes],{type:"image/png"}))+")")</script></head>');
+html=html.replace('</body>',()=>'<template id="NotoSerifSC-license">'+ofl.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</template></body>');
+fs.mkdirSync('artifacts',{recursive:true});
+fs.writeFileSync('artifacts/Everleaf-Studio.html',html);
+console.log('offline bytes',html.length);
