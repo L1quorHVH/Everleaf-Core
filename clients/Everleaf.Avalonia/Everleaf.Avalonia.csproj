@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Everleaf.Studio</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <ProjectReference Include="../../src/Everleaf.Hosting/Everleaf.Hosting.csproj" />
+    <AvaloniaResource Include="../../docs/avalonia/coast.png" Link="Assets/coast.png" />
+    <AvaloniaResource Include="Assets/**" />
+    <None Update="Assets/OFL.txt;Assets/NOTICE.txt;打开雾港示例.cmd" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

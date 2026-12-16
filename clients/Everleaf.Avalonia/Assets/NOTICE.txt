@@ -1,0 +1,8 @@
+Everleaf Serif
+Derived from Noto Serif SC, Copyright 2012 Google Inc. All Rights Reserved.
+Licensed under the SIL Open Font License, Version 1.1. See OFL.txt.
+
+This modified font is the regular (weight 400) instance of the Noto Serif SC
+web subsets in docs/legacy-winui/界面方案/fonts. The subsets were merged
+and renamed Everleaf Serif for use in the desktop client. Variable and
+vertical layout features are omitted. Missing characters use system fallback.

@@ -1,0 +1,215 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Presenters;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Everleaf.Application;
+using Everleaf.Core.Domain;
+
+namespace Everleaf.Studio;
+
+internal sealed partial class StudioWindow
+{
+    private static string Number(int n) => "第" + (n < 10 ? "〇一二三四五六七八九"[n].ToString() : n < 20 ? "十" + (n == 10 ? "" : "〇一二三四五六七八九"[n % 10].ToString()) : n.ToString()) + "章";
+    private int Index => Array.FindIndex(chapters, x => x.Id == Current.ChapterId);
+    private int CoverIndex(string id) => prefs.Covers.GetValueOrDefault(id, 1);
+    private void Navigation()
+    {
+        var label = B(Row("Auto,*,Auto", Cover(book.Id, 40, 55), Box(Stack(5, T(book.Title, 17, ink, true),
+            T($"{chapters.Length} 章 · {(book.Entries.Any(x => x.Kind == BlockKind.Volume) ? "分卷手稿" : "手稿")}", 12, muted)), pad: new(13, 0)), Glyph("switch")),
+            () => Run(ToShelf), "打开书架", true);
+        label.Margin = new(14, 20, 14, 23);
+        var search = B(Row("Auto,*,Auto", Glyph("search", muted, 16), Box(T("搜索全书", 13, muted), pad: new(10, 0)),
+            Edge(Box(T("Ctrl K", 12, muted), pad: new(5, 1)), rule, new(1))), Search, "搜索全书 · Ctrl K", true);
+        search.Margin = new(20, 0); search.Height = 38; search.Background = paper; search.BorderBrush = rule; search.BorderThickness = new(1);
+        var tools = Box(Row("*,Auto,Auto", T("目 录", 13, muted, true), I("fold", "展开或收起全部卷", () =>
+        {
+            if (folded.Count != 0) folded.Clear(); else foreach (var c in chapters) folded.Add(c.VolumeId ?? ""); Navigation();
+        }), I("plus", "新建章节", NewChapter)), pad: new(24, 21, 14, 8));
+        var list = Stack(3); Button? selected = null;
+        void Entry(OutlineEntry entry)
+        {
+            int n = Array.IndexOf(chapters, entry);
+            bool current = entry.Id == Current.ChapterId;
+            var row = Row("34,*,20", T((n + 1).ToString("00"), 13, current ? accent : muted),
+                T(current ? Current.Metadata.Title : entry.Title, 14, current ? accent : ink, current),
+                current ? Glyph("edit", accent, 15) : entry.State == BlockStatus.Done ? Glyph("done", accent, 15) : new Border());
+            var b = B(row, () => Run(() => OpenBook(book.Id, entry.Id)), stretch: true);
+            b.Height = 39; b.Padding = new(35, 0, 9, 0);
+            if (current) { selected = b; b.Background = active; }
+            list.Children.Add(b);
+        }
+        void Group(string key, string title, IEnumerable<OutlineEntry> entries)
+        {
+            var f = folded.Contains(key);
+            var volume = B(Line(10, Glyph(f ? "next" : "down", muted, 14), Glyph("folder"), T(title, 14, ink, true)),
+                () => { if (!folded.Add(key)) folded.Remove(key); Navigation(); }, stretch: true);
+            volume.Height = 44; volume.Padding = new(13, 0); list.Children.Add(volume);
+            if (!f) foreach (var entry in entries) Entry(entry);
+        }
+        var loose = chapters.Where(c => c.VolumeId == null);
+        if (CoverIndex(book.Id) == 0) Group("", "第一卷　离岸", loose);
+        else foreach (var e in loose) Entry(e);
+        foreach (var v in book.Entries.Where(c => c.Kind == BlockKind.Volume)) Group(v.Id, v.Title, chapters.Where(c => c.VolumeId == v.Id));
+        var brand = Box(Row("*,Auto", Logo(), I("left", "收起目录", () => { showLeft = false; ResizeStudio(); })), pad: new(24, 0, 16, 0));
+        brand.Height = 64; brand.VerticalAlignment = VerticalAlignment.Center; brand.Child!.VerticalAlignment = VerticalAlignment.Center;
+        var art = navArt = new Image
+        {
+            Source = coast,
+            Stretch = Stretch.UniformToFill,
+            OpacityMask = Fade(),
+            Opacity = prefs.Theme == "夜航" ? .62 : 1,
+            Height = Math.Clamp(ClientSize.Height * .26, 108, left.Width),
+            IsVisible = CoverIndex(book.Id) == 0 && ClientSize.Height > 670
+        };
+        left.Child = Edge(Rows("Auto,*,Auto", Stack(0, brand, label, search, tools), Scroll(Box(list, pad: new(13, 0, 13, 8))), art), rule, new(0, 0, 1, 0), rail);
+        if (selected != null) Dispatcher.UIThread.Post(() => selected.BringIntoView(), DispatcherPriority.Loaded);
+    }
+    private void Header()
+    {
+        var path = Line(4);
+        if (!focus)
+        {
+            if (!showLeft) path.Children.Add(I("left", "展开目录", () => { showLeft = true; showRight = tier == 2 && showRight; ResizeStudio(); }));
+            if (tier > 0)
+            {
+                path.Children.Add(B(Line(7, Glyph("library"), T("书架", 13, muted)), () => Run(ToShelf)));
+                path.Children.Add(Glyph("next", muted, 12));
+            }
+            var t = T(book.Title, 13, muted); t.MaxWidth = 124;
+            path.Children.Add(B(t, () => Run(ToShelf)));
+            var vol = book.Entries.FirstOrDefault(e => e.Id == chapters[Index].VolumeId);
+            if (vol != null && ClientSize.Width > 700) { path.Children.Add(Glyph("next", muted, 12)); var v = T(vol.Title.Replace("　", " · "), 13); v.MaxWidth = 130; path.Children.Add(v); }
+        }
+        var tools = Line(7, B(T("Aa", 21, ink, false, Roman), Appearance, "排版与外观"),
+            B(Line(6, Glyph("focus", ink), T(focus ? "退出专注" : "专注")), ToggleFocus, "Ctrl Shift F"));
+        if (!focus)
+        {
+            tools.Children.Add(Separator());
+            tools.Children.Add(I("right", "章节侧栏", () => { showRight = !showRight; if (tier == 0) showLeft = false; ResizeStudio(); }, showRight));
+            tools.Children.Add(I("more", "更多操作", More));
+        }
+        var bar = Row("*,Auto", path, tools); bar.VerticalAlignment = VerticalAlignment.Center; path.ClipToBounds = true;
+        header.Child = Edge(bar, rule, new(0, 0, 0, focus ? 0 : 1), paper, new(23, 0));
+    }
+
+    private void ChapterTitle()
+    {
+        bool done = Current.ChapterStatus == BlockStatus.Done;
+        var state = B(Line(5, Glyph(done ? "done" : "edit", accent, 13), T(done ? "已完成" : "写作中", 12, accent)), () => Run(async () =>
+        {
+            if (done) return;
+            Ok(await core.MarkChapterDoneAsync(Current.Token)); ChapterTitle(); Navigation();
+        }), done ? "本章已完成" : "标记为完成并保存版本");
+        state.MinHeight = 25; state.Background = active;
+        var name = Wrap(Current.Metadata.Title, Math.Clamp(ClientSize.Width * .0265, 31, 45), ink, 56);
+        name.FontFamily = serif; name.FontWeight = FontWeight.Bold; name.LetterSpacing = 2;
+        var wave = new Avalonia.Controls.Shapes.Path
+        {
+            Width = 58,
+            Height = 12,
+            Stroke = accent,
+            StrokeThickness = 1.55,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Data = Geometry.Parse("M1 4Q5.5 0 10 4T19 4T28 4T37 4T46 4T55 4M1 9Q5.5 5 10 9T19 9T28 9T37 9T46 9T55 9")
+        };
+        var no = T(Number(Index + 1), 14, accent); no.LetterSpacing = 3;
+        heading.Child = Stack(0, Line(14, no, new Border { Width = 26, Height = 1, Background = accent, Opacity = .5 }, state),
+            Box(name, pad: new(0, 12, 0, 20)), Box(wave, pad: new(0, 0, 0, 31)));
+    }
+    private void Footer()
+    {
+        saved = T("", 12, muted); wordLabel = T("", 12, muted); timeLabel = T("", 12, muted);
+        timeLabel.IsVisible = ClientSize.Width >= 670;
+        var row = Row("*,Auto", Line(6, Glyph("check", accent, 16), saved), Line(8, wordLabel, Separator(), timeLabel,
+            I("minus", "缩小", () => Zoom(-5)), B(T($"{zoom}%", 12, muted), () => Zoom(100 - zoom), "默认字号"), I("plus", "放大", () => Zoom(5))));
+        row.VerticalAlignment = VerticalAlignment.Center;
+        footer.Child = Edge(row, rule, new(0, focus ? 0 : 1, 0, 0), paper, new(26, 0, 16, 0));
+    }
+    private void Zoom(int amount) { prefs.Zoom = Math.Clamp(prefs.Zoom + amount, 80, 140); Typography(); Footer(); Metrics(); }
+    private void Typography()
+    {
+        double size = 19 * prefs.Zoom / 100;
+        article.MaxWidth = 34 * size;
+        editor.FontFamily = prefs.Sans ? ui : serif;
+        // A single editable TextPresenter has uniform leading. Account for the prototype's inter-paragraph gaps.
+        editor.FontSize = size; editor.LineHeight = size * (prefs.Spacing + .59);
+        editor.Foreground = ink; editor.CaretBrush = accent; editor.SelectionBrush = active; editor.SelectionForegroundBrush = ink;
+        marks.Attach(editor, () => Current, () => focus, paper, amber, prefs);
+    }
+    private void Details()
+    {
+        visibleCommentCount = Comments().Count();
+        var buttons = new[] { "章纲", "批注", "版本" }.Select((name, i) =>
+        {
+            var label = T(name, 14, i == tab ? accent : muted, i == tab);
+            Control face = i == 1 ? Line(6, label, Box(T(visibleCommentCount.ToString(), 12, muted), hover, new(5, 0), 5)) : label;
+            var b = B(face, () => SelectTab(i), stretch: true);
+            b.HorizontalContentAlignment = HorizontalAlignment.Center;
+            b.Height = 63;
+            var underline = new Border { Width = 34, Height = 2, Background = accent, VerticalAlignment = VerticalAlignment.Bottom, IsVisible = i == tab, IsHitTestVisible = false };
+            return new Grid { Children = { Edge(b, rule, new(0, 0, 0, 1)), underline } };
+        }).ToArray();
+        var content = Stack(0);
+        Control Section(string icon, string title, Button? extra = null) => Row("*,Auto", Line(9, Glyph(icon, accent), T(title, 15, ink, true)), extra ?? new Button { IsVisible = false });
+        var meta = Current.Metadata;
+        if (tab == 0)
+        {
+            content.Children.Add(Section("summary", "本章摘要", I("edit", "编辑摘要", () => EditSummary())));
+            content.Children.Add(Box(Wrap(meta.Summary ?? "还没有摘要。", 14, ink, 27.7), pad: new(0, 12, 0, 26)));
+            content.Children.Add(Edge(Section("beats", "情节点", I("plus", "添加情节点", () => EditBeat(-1))), rule, new(0, 1, 0, 0), pad: new(0, 22, 0, 15)));
+            for (int i = 0; i < meta.Beats.Length; i++)
+            {
+                int index = i;
+                var dot = new Border
+                {
+                    Width = 9,
+                    Height = 9,
+                    CornerRadius = new(9),
+                    BorderBrush = accent,
+                    BorderThickness = new(1.4),
+                    Background = i == 0 ? accent : side,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Margin = new(0, 8, 0, 0)
+                };
+                var line = new Border { Width = 1, Background = accent, Opacity = .32, Margin = new(0, 12, 0, -12), IsVisible = i < meta.Beats.Length - 1 };
+                var beat = B(Wrap(meta.Beats[i], 14, ink, 26), () => EditBeat(index), "编辑情节点", true);
+                beat.Padding = new(0); beat.VerticalAlignment = VerticalAlignment.Top; beat.MinHeight = 0;
+                content.Children.Add(Row("17,*", new Grid { Children = { line, dot } }, Box(beat, pad: new(10, 0, 0, 22))));
+            }
+        }
+        else if (tab == 1)
+        {
+            content.Children.Add(Section("note", "本章批注", I("plus", "新增批注", AddNote)));
+            foreach (var item in Comments())
+            {
+                var b = B(Stack(8, Edge(Wrap(item.Quote, 13, muted, 24), Brush("#bb8734"), new(2, 0, 0, 0), pad: new(10, 0)),
+                    Wrap(item.Text)), () => Locate(item.Start, item.End), "回到原文", true);
+                b.Padding = new(0, 14);
+                content.Children.Add(Edge(b, rule, new(0, 0, 0, 1)));
+            }
+            content.Children.Add(Box(Wrap("选中正文，按 Ctrl + M 添加批注。", 13, muted), pad: new(0, 14)));
+        }
+        else
+        {
+            content.Children.Add(Section("history", "作品版本", I("plus", "保存新版本", NewVersion)));
+            foreach (var version in versions)
+            {
+                var b = B(Stack(6, Wrap(version.Label), T(DateTimeOffset.FromUnixTimeMilliseconds(version.CreatedAt).ToLocalTime().ToString("yyyy-MM-dd  HH:mm"), 12, muted)),
+                    () => ReadVersion(version), stretch: true);
+                b.Padding = new(0, 12); content.Children.Add(Edge(b, rule, new(0, 0, 0, 1)));
+            }
+            if (versions.IsEmpty) content.Children.Add(Wrap("还没有保存版本。", 13, muted));
+        }
+        daily = T("", 24, accent, true, Roman); percent = T("", 12, muted);
+        meter = new Border { Height = 5, Background = accent, CornerRadius = new(4), HorizontalAlignment = HorizontalAlignment.Left };
+        var progress = Stack(10, Section("target", "今日写作", I("edit", "每日目标", Goal)), Row("Auto,*,Auto", daily, T($"  / {prefs.Goal:N0} 字", 12, muted), percent), Box(meter, rule, radius: 4));
+        right.Child = Edge(Rows("64,*,Auto", Row("*,*,*", buttons), Scroll(Box(content, pad: new(24, 28, 24, 15))),
+            Box(Edge(progress, rule, new(0, 1, 0, 0), pad: new(0, 19, 0, 24)), pad: new(24, 0))), rule, new(1, 0, 0, 0), side);
+        Metrics();
+    }
+}

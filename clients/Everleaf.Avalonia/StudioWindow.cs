@@ -1,0 +1,269 @@
+using System.Collections.Immutable;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Everleaf.Application;
+using Everleaf.Core.Domain;
+using Everleaf.Hosting;
+
+namespace Everleaf.Studio;
+
+internal sealed partial class StudioWindow : Window
+{
+    private Workspace core = null!;
+    private EditorSnapshot Current => core.Snapshot.Editor!;
+    private readonly string prefPath, folder;
+    private readonly bool example;
+    private readonly string? capture;
+    private Preferences prefs = new();
+    private LibraryShelf shelf = new([], [], false);
+    private BookOutline book = null!;
+    private OutlineEntry[] chapters = [];
+    private readonly HashSet<string> folded = [];
+    private readonly Grid surface = new(), shell = new();
+    private readonly Border left = new(), right = new(), veil = new(), header = new(), footer = new(), banner = new(), heading = new();
+    private readonly StackPanel article = new();
+    private readonly ScrollViewer reader;
+    private readonly TextBox editor = new()
+    {
+        Classes = { "manuscript" },
+        AcceptsReturn = true,
+        NewLine = "\n",
+        IsUndoEnabled = false,
+        TextWrapping = TextWrapping.Wrap,
+        MinHeight = 160,
+        VerticalAlignment = VerticalAlignment.Top
+    };
+    private readonly ManuscriptLayer marks = new() { IsHitTestVisible = false };
+    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private bool busy = true, closing, closed, showingShelf = true, focus, showLeft = true, showRight = true, suppress, saving;
+    private int tier = -1, tab, visibleCommentCount;
+    private Image? navArt;
+    private long today;
+    private int baseCount;
+    private TextBlock saved = new(), wordLabel = new(), timeLabel = new(), daily = new(), percent = new();
+    private Border meter = new();
+    private Control? shelfPage;
+    private ImmutableArray<ManuscriptVersion> versions = [];
+    private int zoom => (int)prefs.Zoom;
+    private TextPresenter? TextSurface => editor.GetVisualDescendants().OfType<TextPresenter>().FirstOrDefault();
+    private bool Composing => !string.IsNullOrEmpty(TextSurface?.PreeditText);
+
+    public StudioWindow(string[] args)
+    {
+        capture = args.FirstOrDefault(s => s.StartsWith("--check="))?[8..];
+        example = args.Contains("--demo") || capture != null;
+        folder = capture != null ? Path.Combine(Path.GetFullPath(capture), Guid.NewGuid().ToString("N")) :
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Everleaf.Studio", example ? "Preview" : "Library");
+        prefPath = Path.Combine(folder, "studio.json");
+        prefs = Preferences.Load(prefPath);
+        FontFamily = ui; FontSize = 14;
+        Width = 1440; Height = 940; MinWidth = 560; MinHeight = 480;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Title = example ? "Everleaf · 青笺  —  示例书架" : "Everleaf · 青笺";
+        Palette();
+        TextOptions.SetTextRenderingMode(surface, TextRenderingMode.Antialias);
+        Content = surface;
+        reader = Scroll(article);
+        surface.Children.Add(shell);
+        shell.Children.Add(Rows("64,*,44", header, reader, footer));
+        veil.Background = Brush("#28132922");
+        veil.PointerPressed += (_, _) => Dismiss();
+        shell.Children.Add(veil);
+        shell.Children.Add(left); shell.Children.Add(right);
+        left.HorizontalAlignment = HorizontalAlignment.Left;
+        right.HorizontalAlignment = HorizontalAlignment.Right;
+        var manuscript = new Grid { Children = { editor, marks } };
+        article.Children.Add(heading); article.Children.Add(manuscript);
+        article.HorizontalAlignment = HorizontalAlignment.Stretch;
+        surface.Children.Add(banner);
+        banner.IsVisible = false; banner.VerticalAlignment = VerticalAlignment.Bottom;
+        banner.HorizontalAlignment = HorizontalAlignment.Center; banner.Margin = new(18, 0, 18, 54); banner.MaxWidth = 680;
+        banner.Padding = new(14, 8); banner.CornerRadius = new(9);
+        shell.IsVisible = false;
+        editor.TextChanging += TextChanging;
+        editor.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBox.CaretIndexProperty || e.Property == TextBox.SelectionEndProperty) marks.InvalidateVisual();
+        };
+        editor.SizeChanged += (_, _) => marks.InvalidateVisual();
+        editor.PointerReleased += (_, _) => SelectionMenu();
+        AddHandler(KeyDownEvent, Shortcut, RoutingStrategies.Tunnel);
+        SizeChanged += (_, _) => ResizeStudio();
+        Opened += async (_, _) => await Start();
+        Closing += ClosingStudio;
+        timer.Tick += async (_, _) => await Autosave();
+    }
+
+    private static T Ok<T>(WorkspaceResult<T> result) =>
+        result.IsSuccess ? result.Value! : throw new InvalidOperationException(result.Error!.Diagnostic);
+    private async Task Start()
+    {
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "data.db");
+            bool fresh = !File.Exists(path);
+            core = Ok(await EverleafRuntime.OpenAsync(new(path)));
+            if (example && fresh) await SeedAsync();
+            shelf = Ok(await core.ReadShelfAsync());
+            if (prefs.LastBook is { } last && shelf.Books.Any(b => b.Id == last)) await OpenBook(last);
+            else ShowShelf();
+            timer.Start(); busy = false;
+            if (capture != null) await CheckDesktop(capture);
+        }
+        catch (Exception ex)
+        {
+            busy = false;
+            if (capture != null) { File.WriteAllText(Path.Combine(capture, "failure.txt"), ex.ToString()); Environment.Exit(1); }
+            Notice("打开失败　" + ex.Message);
+        }
+    }
+    private void Notice(string message)
+    {
+        banner.Background = ink;
+        banner.Child = Line(14, Wrap(message, 14, paper, 23), B(T("关闭", 13, paper), () => banner.IsVisible = false));
+        banner.IsVisible = true;
+    }
+
+    private async void Run(Func<Task> action)
+    {
+        if (busy || closing) return;
+        if (Composing) { Notice("请先确认或取消当前输入法候选。"); return; }
+        busy = true; editor.IsReadOnly = true;
+        try { await action(); }
+        catch (Exception ex) { Notice(ex.Message); }
+        finally
+        {
+            busy = false;
+            editor.IsReadOnly = core.Snapshot.Editor?.IsReadOnly != false;
+            if (!showingShelf) Metrics();
+        }
+    }
+
+    private async Task Autosave()
+    {
+        if (busy || saving || closing || core.Snapshot.Editor?.IsDirty != true) return;
+        saving = true;
+        try
+        {
+            var result = await core.SaveIfDueAsync();
+            if (!result.IsSuccess) Notice("保存失败，稿件保留在窗口中。Ctrl+S 重试。" + result.Error!.Diagnostic);
+            if (!showingShelf) Metrics();
+        }
+        finally { saving = false; }
+    }
+    private async void ClosingStudio(object? sender, WindowClosingEventArgs e)
+    {
+        if (closed) return;
+        if (core == null) { e.Cancel = busy; return; }
+        e.Cancel = true;
+        if (busy || closing || Composing) { if (Composing) Notice("请先完成当前输入再关闭。"); return; }
+        closing = true; editor.IsReadOnly = true;
+        try
+        {
+            prefs.Save(prefPath);
+            Ok(await core.TryCloseAsync());
+            timer.Stop(); closed = true;
+            Dispatcher.UIThread.Post(Close);
+        }
+        catch (Exception ex) { closing = false; editor.IsReadOnly = Current?.IsReadOnly != false; Notice("关闭前保存失败，稿件已保留在窗口中。" + ex.Message); }
+    }
+
+    private async Task OpenBook(string doc, string? preferred = null)
+    {
+        Ok(await core.FlushAsync());
+        var next = Ok(await core.ReadOutlineAsync(doc));
+        // Order keys are local to a parent. Number the tree in reading order.
+        var grouped = next.Entries.Where(e => e.Kind == BlockKind.Chapter).ToLookup(e => e.VolumeId);
+        var entries = grouped[null].Concat(next.Entries.Where(e => e.Kind == BlockKind.Volume)
+            .SelectMany(v => grouped[v.Id])).ToArray();
+        var target = entries.FirstOrDefault(c => c.Id == (preferred ?? prefs.Chapters.GetValueOrDefault(doc))) ?? entries.First();
+        var stats = Ok(await core.ReadProgressAsync(doc, DateOnly.FromDateTime(DateTime.Today)));
+        var opened = Ok(await core.OpenChapterAsync(doc, target.Id)).Editor!;
+        bool changedBook = book?.Id != doc;
+        book = next; chapters = entries;
+        if (changedBook)
+        {
+            folded.Clear(); tab = 0;
+            foreach (var v in book.Entries.Where(e => e.Kind == BlockKind.Volume)) folded.Add(v.Id);
+            if (target.VolumeId != null) folded.Add("");
+        }
+        folded.Remove(target.VolumeId ?? "");
+        prefs.LastBook = doc; prefs.Chapters[doc] = target.Id;
+        today = stats.TodayNet; baseCount = Words();
+        showingShelf = false;
+        if (shelfPage != null) { surface.Children.Remove(shelfPage); shelfPage = null; }
+        shell.IsVisible = true; banner.IsVisible = false;
+        SetText(opened, 0, 0);
+        editor.IsReadOnly = opened.IsReadOnly;
+        if (tab == 2) tab = 0;
+        Dismiss(); RenderWriter();
+        reader.Offset = default;
+        prefs.Save(prefPath);
+    }
+    private async Task ToShelf()
+    {
+        Ok(await core.FlushAsync());
+        shelf = Ok(await core.ReadShelfAsync());
+        ShowShelf();
+    }
+    private int Words() => Current.Content.Paragraphs.Where(p => p.Kind.CountsAsBody()).Sum(p => WordCounter.Count(p.Text).Words);
+    private void Metrics()
+    {
+        int n = Words();
+        wordLabel.Text = $"本章 {n:N0} 字";
+        timeLabel.Text = $"约 {Math.Max(1, (n + 349) / 350)} 分钟";
+        saved.Text = Current.IsReadOnly ? "只读" : Current.SaveState switch { SessionSaveState.Failed => "保存失败 · Ctrl+S 重试", SessionSaveState.Pending => "待保存", SessionSaveState.Saving => "正在保存…", _ => "已保存" };
+        long total = Math.Max(0, today + n - baseCount);
+        daily.Text = total.ToString("N0");
+        double rate = total / (double)Math.Max(1, prefs.Goal);
+        percent.Text = rate.ToString("0%");
+        meter.Width = Math.Clamp(rate, 0, 1) * Math.Max(0, right.Width - 49);
+    }
+    private void ResizeStudio()
+    {
+        double width = ClientSize.Width, height = ClientSize.Height;
+        if (width <= 0) return;
+        int mode = width >= 1180 ? 2 : width >= 860 ? 1 : 0;
+        bool change = mode != tier;
+        if (change) { tier = mode; showLeft = mode >= 1; showRight = mode == 2; }
+        left.Width = Math.Clamp(width * .196, 248, 304);
+        right.Width = Math.Clamp(width * .215, 284, 344);
+        left.IsVisible = showLeft && !focus; right.IsVisible = showRight && !focus;
+        veil.IsVisible = !focus && (showLeft && mode == 0 || showRight && mode < 2);
+        shell.Children[0].Margin = new(left.IsVisible && mode >= 1 ? left.Width : 0, 0, right.IsVisible && mode == 2 ? right.Width : 0, 0);
+        article.Margin = new(width < 700 ? 32 : Math.Clamp(width * .05, 48, 96), Math.Clamp(height * .072, 42, 92), width < 700 ? 32 : Math.Clamp(width * .05, 48, 96), height * .16);
+        if (!showingShelf && book != null)
+        {
+            Header(); ChapterTitle(); Footer(); Metrics();
+            if (change) Navigation();
+            if (navArt != null)
+            {
+                navArt.Height = Math.Clamp(height * .26, 108, left.Width);
+                navArt.IsVisible = CoverIndex(book.Id) == 0 && height > 670;
+            }
+        }
+    }
+    private void Dismiss()
+    {
+        if (tier < 2) showRight = false;
+        if (tier == 0) showLeft = false;
+        ResizeStudio();
+    }
+    private void ToggleFocus()
+    {
+        focus = !focus; Dismiss(); RenderWriter(); editor.Focus();
+    }
+    private void RenderWriter()
+    {
+        ResizeStudio(); Navigation(); Header(); ChapterTitle(); Details(); Footer(); Typography(); Metrics();
+    }
+}
