@@ -62,6 +62,7 @@ internal sealed partial class StudioWindow
     private void Update(ChapterMetadata meta)
     {
         Ok(core.UpdateMetadata(Current.Token, meta));
+        DismissDeletion();
         ChapterTitle(); Navigation(); Details();
     }
     private void EditSummary() => Run(async () =>
@@ -71,8 +72,30 @@ internal sealed partial class StudioWindow
     private void EditBeat(int i) => Run(async () =>
     {
         var beats = Current.Metadata.Beats;
-        if (await Ask(i < 0 ? "添加情节点" : "编辑情节点 · 清空可移除", i < 0 ? "" : beats[i], true, i >= 0) is { } v)
-            Update(Current.Metadata with { Beats = i < 0 ? beats.Add(v) : v.Length == 0 ? beats.RemoveAt(i) : beats.SetItem(i, v) });
+        if (await Ask(i < 0 ? "添加情节点" : "编辑情节点", i < 0 ? "" : beats[i], true) is { } v)
+            Update(Current.Metadata with { Beats = i < 0 ? beats.Add(v) : beats.SetItem(i, v) });
+    });
+    private void DeleteBeat(int index) => Run(() =>
+    {
+        var original = Current.Metadata.Beats;
+        Update(Current.Metadata with { Beats = original.RemoveAt(index) });
+        var token = Current.Token;
+        Notice("已删除情节点", () =>
+        {
+            if (Current.Token == token) Update(Current.Metadata with { Beats = original });
+        });
+        return Task.CompletedTask;
+    });
+    private void DeleteNote(string id) => Run(() =>
+    {
+        // Keep the quote hint so the core's undo can also restore the highlight.
+        Command(new RemoveComment(editor.SelectionStart, editor.SelectionEnd, id));
+        var token = Current.Token;
+        Notice("已删除批注", () =>
+        {
+            if (Current.Token == token) Command(new UndoEdit());
+        });
+        return Task.CompletedTask;
     });
     private void Goal() => Run(async () =>
     {

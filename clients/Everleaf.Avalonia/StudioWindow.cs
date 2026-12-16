@@ -37,6 +37,8 @@ internal sealed partial class StudioWindow : Window
         AcceptsReturn = true,
         NewLine = "\n",
         IsUndoEnabled = false,
+        ClearSelectionOnLostFocus = false,
+        IsInactiveSelectionHighlightEnabled = true,
         TextWrapping = TextWrapping.Wrap,
         MinHeight = 160,
         VerticalAlignment = VerticalAlignment.Top
@@ -50,19 +52,21 @@ internal sealed partial class StudioWindow : Window
     private int baseCount;
     private TextBlock saved = new(), wordLabel = new(), timeLabel = new(), daily = new(), percent = new();
     private Border meter = new();
+    private Button? selectionAction;
+    private Action? undoDeletion;
     private Control? shelfPage;
     private ImmutableArray<ManuscriptVersion> versions = [];
     private int zoom => (int)prefs.Zoom;
     private TextPresenter? TextSurface => editor.GetVisualDescendants().OfType<TextPresenter>().FirstOrDefault();
     private bool Composing => !string.IsNullOrEmpty(TextSurface?.PreeditText);
 
-    public StudioWindow(string[] args)
+    public StudioWindow(string[] args, string? libraryDirectory = null)
     {
         capture = args.FirstOrDefault(s => s.StartsWith("--check="))?[8..];
         example = args.Contains("--demo") || capture != null;
         // A fresh XDG_DATA_HOME may not exist yet. Never treat the working directory as a library.
         folder = capture != null ? Path.Combine(Path.GetFullPath(capture), Guid.NewGuid().ToString("N")) :
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+            libraryDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
                 Environment.SpecialFolderOption.DoNotVerify), "Everleaf.Studio", example ? "Preview" : "Library");
         prefPath = Path.Combine(folder, "studio.json");
         if (Path.IsPathFullyQualified(folder)) prefs = Preferences.Load(prefPath);
@@ -74,6 +78,8 @@ internal sealed partial class StudioWindow : Window
         TextOptions.SetTextRenderingMode(surface, TextRenderingMode.Antialias);
         Content = surface;
         reader = Scroll(article);
+        // Scroll the caret into view, not the entire chapter when the first click focuses the editor.
+        reader.BringIntoViewOnFocusChange = false;
         surface.Children.Add(shell);
         shell.Children.Add(Rows("64,*,44", header, reader, footer));
         veil.Background = Brush("#28132922");
@@ -93,10 +99,12 @@ internal sealed partial class StudioWindow : Window
         editor.TextChanging += TextChanging;
         editor.PropertyChanged += (_, e) =>
         {
+            if (e.Property == TextBox.SelectionStartProperty || e.Property == TextBox.SelectionEndProperty)
+                UpdateSelectionAction();
             if (e.Property == TextBox.CaretIndexProperty || e.Property == TextBox.SelectionEndProperty) marks.InvalidateVisual();
         };
         editor.SizeChanged += (_, _) => marks.InvalidateVisual();
-        editor.PointerReleased += (_, _) => SelectionMenu();
+
         AddHandler(KeyDownEvent, Shortcut, RoutingStrategies.Tunnel);
         SizeChanged += (_, _) => ResizeStudio();
         Opened += async (_, _) => await Start();
@@ -130,12 +138,37 @@ internal sealed partial class StudioWindow : Window
             Notice("打开失败　" + ex.Message);
         }
     }
-    private void Notice(string message)
+    private void DismissDeletion()
     {
+        if (undoDeletion == null) return;
+        undoDeletion = null;
+        banner.IsVisible = false;
+    }
+
+    private void Notice(string message, Action? restore = null)
+    {
+        undoDeletion = restore;
         banner.Background = ink;
-        banner.Child = Line(14, Wrap(message, 14, paper, 23), B(T("关闭", 13, paper), () => banner.IsVisible = false));
+        var line = Line(14, Wrap(message, 14, paper, 23));
+        if (restore != null)
+        {
+            var undo = B(T("撤销", 14, ink, true), UndoDeletion, "撤销删除");
+            undo.Background = paper;
+            line.Children.Add(undo);
+        }
+        var close = B(Glyph("close", paper, 16), () => { undoDeletion = null; banner.IsVisible = false; }, "关闭提示");
+        line.Children.Add(close);
+        banner.Child = line;
         banner.IsVisible = true;
     }
+
+    private void UndoDeletion() => Run(() =>
+    {
+        var restore = undoDeletion;
+        DismissDeletion();
+        restore?.Invoke();
+        return Task.CompletedTask;
+    });
 
     private async void Run(Func<Task> action)
     {
@@ -205,6 +238,7 @@ internal sealed partial class StudioWindow : Window
         today = stats.TodayNet; baseCount = Words();
         showingShelf = false;
         if (shelfPage != null) { surface.Children.Remove(shelfPage); shelfPage = null; }
+        DismissDeletion();
         shell.IsVisible = true; banner.IsVisible = false;
         SetText(opened, 0, 0);
         editor.IsReadOnly = opened.IsReadOnly;
@@ -216,6 +250,7 @@ internal sealed partial class StudioWindow : Window
     private async Task ToShelf()
     {
         Ok(await core.FlushAsync());
+        DismissDeletion();
         shelf = Ok(await core.ReadShelfAsync());
         ShowShelf();
     }

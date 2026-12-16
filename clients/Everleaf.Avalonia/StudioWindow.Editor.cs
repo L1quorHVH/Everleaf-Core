@@ -74,9 +74,11 @@ internal sealed partial class StudioWindow
         var s = Ok(core.Edit(before.Token, new AddComment(a, b, value))).Editor!;
         var added = s.Content.Paragraphs.SelectMany(p => p.Marks).Select(m => m.Mark).OfType<CommentMark>().First(c => !old.Contains(c.Id));
         if (quote.Length > 0) prefs.Quotes[added.Id] = new(quote.Length, QuoteHint.Hash(quote));
+        DismissDeletion();
     }
     private void Changed()
     {
+        DismissDeletion();
         Metrics(); marks.InvalidateVisual();
         if (tab == 1 || visibleCommentCount != Current.Content.Paragraphs.Sum(p => p.Marks.Count(m => m.Mark is CommentMark))) Details();
     }
@@ -86,7 +88,7 @@ internal sealed partial class StudioWindow
         SetText(view, view.View.Anchor, view.View.Caret);
         Changed();
     }
-    private IEnumerable<(int Start, int End, string Quote, string Text)> Comments()
+    private IEnumerable<(int Start, int End, string Quote, string Text, string Id)> Comments()
     {
         int offset = 0;
         foreach (var p in Current.Content.Paragraphs)
@@ -95,7 +97,7 @@ internal sealed partial class StudioWindow
                 if (m.Mark is CommentMark note)
                 {
                     var start = QuoteHint.Start(prefs, p, m);
-                    yield return (offset + start, offset + m.End, start == m.End ? "段落批注" : p.Text[start..m.End], note.Text);
+                    yield return (offset + start, offset + m.End, start == m.End ? "段落批注" : p.Text[start..m.End], note.Text, note.Id);
                 }
             offset += p.Text.Length + 1;
         }
@@ -111,13 +113,13 @@ internal sealed partial class StudioWindow
             if (TextSurface is { } p) p.BringIntoView(p.TextLayout.HitTestTextPosition(start).Inflate(15));
         }, DispatcherPriority.Loaded);
     }
-    private void SelectionMenu()
+    private void UpdateSelectionAction()
     {
-        if (Composing || editor.IsReadOnly || editor.SelectionStart == editor.SelectionEnd || focus) return;
-        var a = editor.SelectionStart; var b = editor.SelectionEnd;
-        var fly = new Flyout { Placement = PlacementMode.Pointer };
-        fly.Content = B(Line(8, Glyph("note"), T("添加批注　Ctrl M")), () => { fly.Hide(); Note(a, b); });
-        fly.ShowAt(editor);
+        if (selectionAction == null) return;
+        int a = Math.Min(editor.SelectionStart, editor.SelectionEnd);
+        int b = Math.Max(editor.SelectionStart, editor.SelectionEnd);
+        selectionAction.IsVisible = !focus && a < b && editor.Text is { } text && b <= text.Length
+            && text.AsSpan(a, b - a).IndexOf('\n') < 0 && core.Snapshot.Editor?.IsReadOnly == false;
     }
     private void Shortcut(object? sender, KeyEventArgs e)
     {
@@ -131,7 +133,8 @@ internal sealed partial class StudioWindow
             case Key.K: Search(); break;
             case Key.F when shift: ToggleFocus(); break;
             case Key.M: AddNote(); break;
-            case Key.S: Run(async () => { Ok(await core.FlushAsync()); banner.IsVisible = false; }); break;
+            case Key.S: Run(async () => { Ok(await core.FlushAsync()); if (undoDeletion == null) banner.IsVisible = false; }); break;
+            case Key.Z when !shift && undoDeletion != null: UndoDeletion(); break;
             case Key.Y:
             case Key.Z:
                 Run(() => { Command(e.Key == Key.Y || shift ? new RedoEdit() : new UndoEdit()); return Task.CompletedTask; }); break;

@@ -17,6 +17,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Everleaf.Core", "src\Everle
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Everleaf.Storage.Sqlite", "src\Everleaf.Storage.Sqlite\Everleaf.Storage.Sqlite.csproj", "{10ECF862-97A4-4731-87D4-F6198F90D1B1}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Everleaf.AvaloniaChecks", "tests\Everleaf.AvaloniaChecks\Everleaf.AvaloniaChecks.csproj", "{276A330D-B288-401E-91FA-6576255708BE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,6 +91,18 @@ Global
 		{10ECF862-97A4-4731-87D4-F6198F90D1B1}.Release|x64.Build.0 = Release|Any CPU
 		{10ECF862-97A4-4731-87D4-F6198F90D1B1}.Release|x86.ActiveCfg = Release|Any CPU
 		{10ECF862-97A4-4731-87D4-F6198F90D1B1}.Release|x86.Build.0 = Release|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Debug|x64.Build.0 = Debug|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Debug|x86.Build.0 = Debug|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Release|x64.ActiveCfg = Release|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Release|x64.Build.0 = Release|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Release|x86.ActiveCfg = Release|Any CPU
+		{276A330D-B288-401E-91FA-6576255708BE}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -97,5 +113,6 @@ Global
 		{78403292-BB3B-4035-AD7F-5534AAF245C1} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{8B27BAA0-0C8A-49D6-8AC3-309195271F62} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{10ECF862-97A4-4731-87D4-F6198F90D1B1} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{276A330D-B288-401E-91FA-6576255708BE} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

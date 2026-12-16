@@ -38,9 +38,9 @@
                         VerticalScrollBarVisibility="Disabled" BringIntoViewOnFocusChange="False">
             <TextPresenter Name="PART_TextPresenter" Text="{TemplateBinding Text, Mode=TwoWay}"
                            TextWrapping="Wrap" LetterSpacing="0.47" LineHeight="{TemplateBinding LineHeight}"
-                           CaretIndex="{TemplateBinding CaretIndex, Mode=TwoWay}"
-                           SelectionStart="{TemplateBinding SelectionStart, Mode=TwoWay}"
-                           SelectionEnd="{TemplateBinding SelectionEnd, Mode=TwoWay}"
+                           CaretIndex="{TemplateBinding CaretIndex}"
+                           SelectionStart="{TemplateBinding SelectionStart}"
+                           SelectionEnd="{TemplateBinding SelectionEnd}"
                            CaretBrush="{TemplateBinding CaretBrush}"
                            SelectionBrush="{TemplateBinding SelectionBrush}"
                            SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"/>

@@ -13,6 +13,7 @@
     <ProjectReference Include="../../src/Everleaf.Hosting/Everleaf.Hosting.csproj" />
     <AvaloniaResource Include="../../docs/avalonia/coast.png" Link="Assets/coast.png" />
     <AvaloniaResource Include="Assets/**" />
+    <InternalsVisibleTo Include="Everleaf.AvaloniaChecks" />
     <None Update="Assets/OFL.txt;Assets/NOTICE.txt;打开雾港示例.cmd" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

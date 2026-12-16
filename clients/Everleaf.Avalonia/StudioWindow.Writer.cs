@@ -125,7 +125,10 @@ internal sealed partial class StudioWindow
     {
         saved = T("", 12, muted); wordLabel = T("", 12, muted); timeLabel = T("", 12, muted);
         timeLabel.IsVisible = ClientSize.Width >= 670;
-        var row = Row("*,Auto", Line(6, Glyph("check", accent, 16), saved), Line(8, wordLabel, Separator(), timeLabel,
+        selectionAction = B(Line(5, Glyph("note", accent, 15), T("批注", 13, accent)), AddNote, "添加批注 · Ctrl+M");
+        selectionAction.Background = active;
+        UpdateSelectionAction();
+        var row = Row("*,Auto", Line(6, Glyph("check", accent, 16), saved, selectionAction), Line(8, wordLabel, Separator(), timeLabel,
             I("minus", "缩小", () => Zoom(-5)), B(T($"{zoom}%", 12, muted), () => Zoom(100 - zoom), "默认字号"), I("plus", "放大", () => Zoom(5))));
         row.VerticalAlignment = VerticalAlignment.Center;
         footer.Child = Edge(row, rule, new(0, focus ? 0 : 1, 0, 0), paper, new(26, 0, 16, 0));
@@ -138,7 +141,9 @@ internal sealed partial class StudioWindow
         editor.FontFamily = prefs.Sans ? ui : serif;
         // A single editable TextPresenter has uniform leading. Account for the prototype's inter-paragraph gaps.
         editor.FontSize = size; editor.LineHeight = size * (prefs.Spacing + .59);
-        editor.Foreground = ink; editor.CaretBrush = accent; editor.SelectionBrush = active; editor.SelectionForegroundBrush = ink;
+        editor.Foreground = ink; editor.CaretBrush = accent;
+        editor.SelectionBrush = Brush(prefs.Theme == "夜航" ? "#396554" : "#b6ddcb");
+        editor.SelectionForegroundBrush = ink;
         marks.Attach(editor, () => Current, () => focus, paper, amber, prefs);
     }
     private void Details()
@@ -148,7 +153,7 @@ internal sealed partial class StudioWindow
         {
             var label = T(name, 14, i == tab ? accent : muted, i == tab);
             Control face = i == 1 ? Line(6, label, Box(T(visibleCommentCount.ToString(), 12, muted), hover, new(5, 0), 5)) : label;
-            var b = B(face, () => SelectTab(i), stretch: true);
+            var b = B(face, () => SelectTab(i), name, stretch: true);
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
             b.Height = 63;
             var underline = new Border { Width = 34, Height = 2, Background = accent, VerticalAlignment = VerticalAlignment.Bottom, IsVisible = i == tab, IsHitTestVisible = false };
@@ -156,6 +161,14 @@ internal sealed partial class StudioWindow
         }).ToArray();
         var content = Stack(0);
         Control Section(string icon, string title, Button? extra = null) => Row("*,Auto", Line(9, Glyph(icon, accent), T(title, 15, ink, true)), extra ?? new Button { IsVisible = false });
+        Button DeleteButton(string name, Action delete, int top)
+        {
+            var b = I("trash", name, delete);
+            b.VerticalAlignment = VerticalAlignment.Top;
+            b.Margin = new(2, top, 0, 0);
+            b.IsEnabled = !Current.IsReadOnly;
+            return b;
+        }
         var meta = Current.Metadata;
         if (tab == 0)
         {
@@ -179,7 +192,8 @@ internal sealed partial class StudioWindow
                 var line = new Border { Width = 1, Background = accent, Opacity = .32, Margin = new(0, 12, 0, -12), IsVisible = i < meta.Beats.Length - 1 };
                 var beat = B(Wrap(meta.Beats[i], 14, ink, 26), () => EditBeat(index), "编辑情节点", true);
                 beat.Padding = new(0); beat.VerticalAlignment = VerticalAlignment.Top; beat.MinHeight = 0;
-                content.Children.Add(Row("17,*", new Grid { Children = { line, dot } }, Box(beat, pad: new(10, 0, 0, 22))));
+                content.Children.Add(Row("17,*,Auto", new Grid { Children = { line, dot } },
+                    Box(beat, pad: new(10, 0, 0, 22)), DeleteButton("删除情节点", () => DeleteBeat(index), -3)));
             }
         }
         else if (tab == 1)
@@ -190,7 +204,8 @@ internal sealed partial class StudioWindow
                 var b = B(Stack(8, Edge(Wrap(item.Quote, 13, muted, 24), Brush("#bb8734"), new(2, 0, 0, 0), pad: new(10, 0)),
                     Wrap(item.Text)), () => Locate(item.Start, item.End), "回到原文", true);
                 b.Padding = new(0, 14);
-                content.Children.Add(Edge(b, rule, new(0, 0, 0, 1)));
+                var row = Row("*,Auto", b, DeleteButton("删除批注", () => DeleteNote(item.Id), 10));
+                content.Children.Add(Edge(row, rule, new(0, 0, 0, 1)));
             }
             content.Children.Add(Box(Wrap("选中正文，按 Ctrl + M 添加批注。", 13, muted), pad: new(0, 14)));
         }
