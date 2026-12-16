@@ -23,6 +23,18 @@ dotnet publish clients/Everleaf.Avalonia -c Release -r win-x64 --self-contained 
 
 保留整个发布目录，双击 `打开雾港示例.cmd` 或 `Everleaf.Avalonia.exe`。两个书架都会保存修改，可以在书架底部互相切换。Windows 下分别使用 `%LOCALAPPDATA%\Everleaf.Studio\Preview` 和 `%LOCALAPPDATA%\Everleaf.Studio\Library`，其他系统从 LocalApplicationData 定位。目录内的 `data.db` 存稿件，`studio.json` 存外观、最近章节、目标、封面选择和批注引文提示。不会扫描或自动迁移旧版数据库。
 
+### Ubuntu x64
+
+在有 .NET 10 SDK 的机器上发布自带运行时的 Linux 版本。将整个输出目录复制到 Ubuntu，在图形桌面的终端中运行。跨系统拷贝后如缺少执行权限，先执行 `chmod +x Everleaf.Avalonia`。
+
+```bash
+dotnet publish clients/Everleaf.Avalonia -c Release -r linux-x64 --self-contained true -o artifacts/Avalonia-linux-x64
+cd artifacts/Avalonia-linux-x64
+./Everleaf.Avalonia --demo
+```
+
+去掉 `--demo` 会打开个人书架。Linux 上的数据根目录为 `$XDG_DATA_HOME/Everleaf.Studio`，未指定时默认为 `~/.local/share/Everleaf.Studio`。首次运行可自动创建尚不存在的数据目录。示例书架和个人书架分别使用 `Preview` 与 `Library` 子目录。
+
 ## 写作
 
 - 在书架新建作品，目录旁的加号在当前卷中建章。右上角更多菜单可以新建卷、改章名、保存作品版本或导出当前章 TXT。
@@ -39,6 +51,8 @@ dotnet run --project clients/Everleaf.Avalonia -c Release -- --check=artifacts/d
 
 检查需要图形桌面。程序会在指定目录中新建随机子目录作为测试库，并在指定目录写入五张客户区截图和 `pass.txt` 或 `failure.txt`。以本次退出码为准。覆盖示例顺序、中文文本输入事件、撤销重做、分段、滚动、自动保存、章纲、切章、检索、版本、空白作品、批注和数据库重开。
 
-当前截图来自 Windows x64。客户区不含系统标题栏。原生 TextBox 使用统一行高，无法独立复现网页段间距。不同平台的字体回退、缩放和换行也会影响像素位置。真实输入法候选窗、Linux 和 macOS 界面仍需实机验证。当前编辑器以纯文本和批注为主，尚未接入完整富文本、版本还原、整书导出及旧库迁移界面。
+本轮在 Windows x64 和 Ubuntu 22.04.5 x64 虚拟机上通过桌面检查。Ubuntu 使用 Wayland 会话中的 XWayland，已验证空数据目录首次启动、从系统窗口关闭、再次打开示例章节、个人书架隔离和 SQLite 完整性。[查看 Ubuntu 写作页](Preview/ubuntu-writing.png)。页首截图来自 Windows。截图取自应用客户区，不含系统标题栏。
+
+原生 TextBox 使用统一行高，无法独立复现网页段间距。不同平台的字体回退、缩放和换行也会影响像素位置。真实输入法候选窗、原生 Wayland 和 macOS 界面仍需验证。当前编辑器以纯文本和批注为主，尚未接入完整富文本、版本还原、整书导出及旧库迁移界面。
 
 [字体来源](Assets/NOTICE.txt) · [字体许可](Assets/OFL.txt) · [插画来源](../../docs/avalonia/artwork.txt)

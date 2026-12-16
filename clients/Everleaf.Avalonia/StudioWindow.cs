@@ -60,10 +60,12 @@ internal sealed partial class StudioWindow : Window
     {
         capture = args.FirstOrDefault(s => s.StartsWith("--check="))?[8..];
         example = args.Contains("--demo") || capture != null;
+        // A fresh XDG_DATA_HOME may not exist yet. Never treat the working directory as a library.
         folder = capture != null ? Path.Combine(Path.GetFullPath(capture), Guid.NewGuid().ToString("N")) :
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Everleaf.Studio", example ? "Preview" : "Library");
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+                Environment.SpecialFolderOption.DoNotVerify), "Everleaf.Studio", example ? "Preview" : "Library");
         prefPath = Path.Combine(folder, "studio.json");
-        prefs = Preferences.Load(prefPath);
+        if (Path.IsPathFullyQualified(folder)) prefs = Preferences.Load(prefPath);
         FontFamily = ui; FontSize = 14;
         Width = 1440; Height = 940; MinWidth = 560; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -108,6 +110,8 @@ internal sealed partial class StudioWindow : Window
     {
         try
         {
+            if (!Path.IsPathFullyQualified(folder))
+                throw new IOException("无法定位用户数据目录，请检查系统的用户目录设置。");
             Directory.CreateDirectory(folder);
             var path = Path.Combine(folder, "data.db");
             bool fresh = !File.Exists(path);
