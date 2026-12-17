@@ -31,6 +31,8 @@ internal sealed partial class StudioWindow
             RequestedThemeVariant = RequestedThemeVariant,
             ShowInTaskbar = false
         };
+        d.Resources["Hover"] = hover;
+        TextOptions.SetTextRenderingMode(d, TextRenderingMode.Antialias);
         d.KeyDown += (_, e) => { if (e.Key == Key.Escape) d.Close(); };
         return d;
     }
@@ -51,13 +53,6 @@ internal sealed partial class StudioWindow
         var first = Ok(await core.CreateBookAsync(name)).Editor!;
         prefs.Covers[first.DocumentId] = 1 + shelf.Books.Length % 4;
         await OpenBook(first.DocumentId, first.ChapterId);
-    });
-    private void NewChapter() => Run(async () =>
-    {
-        var volume = chapters[Index].VolumeId;
-        if (await Ask("新建章节") is not { } name) return;
-        var next = Ok(await core.CreateChapterAsync(book.Id, name, volume)).Editor!;
-        await OpenBook(book.Id, next.ChapterId);
     });
     private void Update(ChapterMetadata meta)
     {
@@ -83,6 +78,7 @@ internal sealed partial class StudioWindow
         Notice("已删除情节点", () =>
         {
             if (Current.Token == token) Update(Current.Metadata with { Beats = original });
+            return Task.CompletedTask;
         });
         return Task.CompletedTask;
     });
@@ -94,6 +90,7 @@ internal sealed partial class StudioWindow
         Notice("已删除批注", () =>
         {
             if (Current.Token == token) Command(new UndoEdit());
+            return Task.CompletedTask;
         });
         return Task.CompletedTask;
     });
@@ -154,10 +151,11 @@ internal sealed partial class StudioWindow
                 if (ticket != requested) return;
                 var matches = Ok(await core.SearchAsync(book.Id, q));
                 if (ticket != requested) return;
-                foreach (var c in chapters.Where(c => c.Title.Contains(q, StringComparison.OrdinalIgnoreCase)))
-                    results.Children.Add(B(T(c.Title, 15, accent), () => d.Close((c.Id, (SearchHit?)null)), stretch: true));
+                var labels = chapters.ToDictionary(c => c.Id, EntryTitle);
+                foreach (var (id, label) in labels.Where(c => c.Value.Contains(q, StringComparison.OrdinalIgnoreCase)))
+                    results.Children.Add(B(T(label, 15, accent), () => d.Close((id, (SearchHit?)null)), stretch: true));
                 foreach (var hit in matches.Body.Concat(matches.Summary).Where(h => h.ChapterId != null))
-                    results.Children.Add(B(Stack(4, T(hit.Location, 13, accent), Wrap(hit.Snippet)), () => d.Close((hit.ChapterId!, hit)), stretch: true));
+                    results.Children.Add(B(Stack(4, T(labels.GetValueOrDefault(hit.ChapterId!, hit.Location), 13, accent), Wrap(hit.Snippet)), () => d.Close((hit.ChapterId!, hit)), stretch: true));
                 if (results.Children.Count == 0) results.Children.Add(T("没有找到匹配内容", 14, muted));
             }
             catch (Exception ex) { if (ticket == requested) results.Children.Add(Wrap(ex.Message)); }
@@ -200,16 +198,8 @@ internal sealed partial class StudioWindow
     {
         var fly = new Flyout { Placement = PlacementMode.BottomEdgeAlignedRight };
         Button Item(string glyph, string text, Action action) => B(Line(10, Glyph(glyph), T(text)), () => { fly.Hide(); action(); }, stretch: true);
-        fly.Content = Stack(3, Item("edit", "重命名章节", () => Run(async () =>
-        {
-            if (await Ask("重命名章节", Current.Metadata.Title) is { } v) Update(Current.Metadata with { Title = v });
-        })), Item("folder", "新建卷与章节", () => Run(async () =>
-        {
-            if (await Ask("新建卷") is not { } name || await Ask("首章标题") is not { } title) return;
-            var vol = Ok(await core.CreateVolumeAsync(book.Id, name));
-            var next = Ok(await core.CreateChapterAsync(book.Id, title, vol.Id)).Editor!;
-            await OpenBook(book.Id, next.ChapterId);
-        })), Item("history", "保存作品版本", NewVersion), Item("note", "添加批注", AddNote), Item("export", "导出本章 TXT", Export));
+        fly.Content = Stack(3, Item("history", "保存作品版本", NewVersion),
+            Item("note", "添加批注", AddNote), Item("export", "导出本章 TXT", Export));
         fly.ShowAt(header);
     }
     private void Export() => Run(async () =>

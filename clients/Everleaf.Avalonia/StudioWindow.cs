@@ -31,7 +31,7 @@ internal sealed partial class StudioWindow : Window
     private readonly Border left = new(), right = new(), veil = new(), header = new(), footer = new(), banner = new(), heading = new();
     private readonly StackPanel article = new();
     private readonly ScrollViewer reader;
-    private readonly TextBox editor = new()
+    private readonly ManuscriptBox editor = new()
     {
         Classes = { "manuscript" },
         AcceptsReturn = true,
@@ -46,15 +46,21 @@ internal sealed partial class StudioWindow : Window
     private readonly ManuscriptLayer marks = new() { IsHitTestVisible = false };
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private bool busy = true, closing, closed, showingShelf = true, focus, showLeft = true, showRight = true, suppress, saving;
-    private int tier = -1, tab, visibleCommentCount;
+    private int tier = -1, tab;
+    private (string Id, string Quote, string Text)[] commentCards = [];
     private Image? navArt;
     private long today;
     private int baseCount;
     private TextBlock saved = new(), wordLabel = new(), timeLabel = new(), daily = new(), percent = new();
     private Border meter = new();
     private Button? selectionAction;
-    private Action? undoDeletion;
+    private Func<Task>? undoDeletion;
     private Control? shelfPage;
+    private string? displayedChapter;
+    private ChapterContent? countedContent;
+    private int countedWords;
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ChapterParagraph, ParagraphCount> counts = new();
+    private sealed record ParagraphCount(int Words);
     private ImmutableArray<ManuscriptVersion> versions = [];
     private int zoom => (int)prefs.Zoom;
     private TextPresenter? TextSurface => editor.GetVisualDescendants().OfType<TextPresenter>().FirstOrDefault();
@@ -96,6 +102,7 @@ internal sealed partial class StudioWindow : Window
         banner.HorizontalAlignment = HorizontalAlignment.Center; banner.Margin = new(18, 0, 18, 54); banner.MaxWidth = 680;
         banner.Padding = new(14, 8); banner.CornerRadius = new(9);
         shell.IsVisible = false;
+        AttachWritingActions();
         editor.TextChanging += TextChanging;
         editor.PropertyChanged += (_, e) =>
         {
@@ -145,7 +152,7 @@ internal sealed partial class StudioWindow : Window
         banner.IsVisible = false;
     }
 
-    private void Notice(string message, Action? restore = null)
+    private void Notice(string message, Func<Task>? restore = null)
     {
         undoDeletion = restore;
         banner.Background = ink;
@@ -166,14 +173,14 @@ internal sealed partial class StudioWindow : Window
     {
         var restore = undoDeletion;
         DismissDeletion();
-        restore?.Invoke();
-        return Task.CompletedTask;
+        return restore?.Invoke() ?? Task.CompletedTask;
     });
 
     private async void Run(Func<Task> action)
     {
         if (busy || closing) return;
         if (Composing) { Notice("请先确认或取消当前输入法候选。"); return; }
+        typingGroup = default;
         busy = true; editor.IsReadOnly = true;
         try { await action(); }
         catch (Exception ex) { Notice(ex.Message); }
@@ -206,6 +213,7 @@ internal sealed partial class StudioWindow : Window
         closing = true; editor.IsReadOnly = true;
         try
         {
+            RememberPosition();
             prefs.Save(prefPath);
             Ok(await core.TryCloseAsync());
             timer.Stop(); closed = true;
@@ -214,14 +222,25 @@ internal sealed partial class StudioWindow : Window
         catch (Exception ex) { closing = false; editor.IsReadOnly = Current?.IsReadOnly != false; Notice("关闭前保存失败，稿件已保留在窗口中。" + ex.Message); }
     }
 
+    private void RememberPosition()
+    {
+        // Creating a chapter can change the core session before the editor paints the new text.
+        if (!showingShelf && displayedChapter != null)
+            prefs.Positions[displayedChapter] = new(editor.CaretIndex, reader.Offset.Y);
+    }
+
+    private static OutlineEntry[] ReadingOrder(BookOutline outline)
+    {
+        var grouped = outline.Entries.Where(e => e.Kind == BlockKind.Chapter).ToLookup(e => e.VolumeId);
+        return grouped[null].Concat(outline.Entries.Where(e => e.Kind == BlockKind.Volume)
+            .SelectMany(v => grouped[v.Id])).ToArray();
+    }
     private async Task OpenBook(string doc, string? preferred = null)
     {
+        RememberPosition();
         Ok(await core.FlushAsync());
         var next = Ok(await core.ReadOutlineAsync(doc));
-        // Order keys are local to a parent. Number the tree in reading order.
-        var grouped = next.Entries.Where(e => e.Kind == BlockKind.Chapter).ToLookup(e => e.VolumeId);
-        var entries = grouped[null].Concat(next.Entries.Where(e => e.Kind == BlockKind.Volume)
-            .SelectMany(v => grouped[v.Id])).ToArray();
+        var entries = ReadingOrder(next);
         var target = entries.FirstOrDefault(c => c.Id == (preferred ?? prefs.Chapters.GetValueOrDefault(doc))) ?? entries.First();
         var stats = Ok(await core.ReadProgressAsync(doc, DateOnly.FromDateTime(DateTime.Today)));
         var opened = Ok(await core.OpenChapterAsync(doc, target.Id)).Editor!;
@@ -231,34 +250,56 @@ internal sealed partial class StudioWindow : Window
         {
             folded.Clear(); tab = 0;
             foreach (var v in book.Entries.Where(e => e.Kind == BlockKind.Volume)) folded.Add(v.Id);
-            if (target.VolumeId != null) folded.Add("");
         }
-        folded.Remove(target.VolumeId ?? "");
+        if (target.VolumeId != null) folded.Remove(target.VolumeId);
         prefs.LastBook = doc; prefs.Chapters[doc] = target.Id;
         today = stats.TodayNet; baseCount = Words();
         showingShelf = false;
         if (shelfPage != null) { surface.Children.Remove(shelfPage); shelfPage = null; }
         DismissDeletion();
         shell.IsVisible = true; banner.IsVisible = false;
-        SetText(opened, 0, 0);
+        displayedChapter = target.Id;
+        var position = prefs.Positions.GetValueOrDefault(target.Id);
+        var caret = Math.Clamp(position?.Caret ?? 0, 0, opened.View.Text.Length);
+        if (caret > 0 && caret < opened.View.Text.Length && char.IsLowSurrogate(opened.View.Text[caret])) caret--;
+        SetText(opened, caret, caret);
         editor.IsReadOnly = opened.IsReadOnly;
         if (tab == 2) tab = 0;
         Dismiss(); RenderWriter();
         reader.Offset = default;
+        if (position is { ScrollY: > 0 })
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!showingShelf && displayedChapter == target.Id && editor.CaretIndex == caret)
+                    reader.Offset = new(0, position.ScrollY);
+            }, DispatcherPriority.Loaded);
+        }
         prefs.Save(prefPath);
     }
     private async Task ToShelf()
     {
+        RememberPosition();
         Ok(await core.FlushAsync());
         DismissDeletion();
         shelf = Ok(await core.ReadShelfAsync());
         ShowShelf();
     }
-    private int Words() => Current.Content.Paragraphs.Where(p => p.Kind.CountsAsBody()).Sum(p => WordCounter.Count(p.Text).Words);
+    private int Words()
+    {
+        var content = Current.Content;
+        if (ReferenceEquals(countedContent, content)) return countedWords;
+        int total = 0;
+        foreach (var paragraph in content.Paragraphs)
+            if (paragraph.Kind.CountsAsBody())
+                total += counts.GetValue(paragraph, static p => new(WordCounter.Count(p.Text).Words)).Words;
+        countedContent = content;
+        return countedWords = total;
+    }
     private void Metrics()
     {
         int n = Words();
-        wordLabel.Text = $"本章 {n:N0} 字";
+        UpdateWordLabel(n);
         timeLabel.Text = $"约 {Math.Max(1, (n + 349) / 350)} 分钟";
         saved.Text = Current.IsReadOnly ? "只读" : Current.SaveState switch { SessionSaveState.Failed => "保存失败 · Ctrl+S 重试", SessionSaveState.Pending => "待保存", SessionSaveState.Saving => "正在保存…", _ => "已保存" };
         long total = Math.Max(0, today + n - baseCount);
@@ -280,7 +321,7 @@ internal sealed partial class StudioWindow : Window
         veil.IsVisible = !focus && (showLeft && mode == 0 || showRight && mode < 2);
         shell.Children[0].Margin = new(left.IsVisible && mode >= 1 ? left.Width : 0, 0, right.IsVisible && mode == 2 ? right.Width : 0, 0);
         article.Margin = new(width < 700 ? 32 : Math.Clamp(width * .05, 48, 96), Math.Clamp(height * .072, 42, 92), width < 700 ? 32 : Math.Clamp(width * .05, 48, 96), height * .16);
-        if (!showingShelf && book != null)
+        if (!showingShelf && book != null && core.Snapshot.Editor != null)
         {
             Header(); ChapterTitle(); Footer(); Metrics();
             if (change) Navigation();

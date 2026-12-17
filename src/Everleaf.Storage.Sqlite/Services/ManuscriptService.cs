@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Everleaf.Core.Domain;
 using Everleaf.Core.Storage;
+using Everleaf.Application;
 
 namespace Everleaf.Core.Services;
 
@@ -14,6 +15,13 @@ public sealed class ManuscriptService
     public int DatabaseSchemaVersion => _store.DatabaseVersion;
     public ImmutableArray<string> StartupWarnings => _store.StartupWarnings;
     public ManuscriptService(string databasePath) => _store = new(databasePath);
+    internal ImmutableArray<LibraryTrashItem> ReadLibraryTrash() => _store.ReadLibraryTrash();
+    internal void DeleteBook(string doc) => _store.DeleteBook(doc);
+    internal ImmutableArray<string> DeleteOutline(string doc, string entry, BlockKind kind, long sequence) =>
+        _store.DeleteOutline(doc, entry, kind, sequence);
+    internal void RestoreLibraryItem(LibraryTrashItem item) => _store.RestoreLibraryItem(item);
+    internal string ImportBook(string title, ImmutableArray<ImportedChapter> chapters) =>
+        _store.ImportBook(title, chapters);
     public DocumentInfo CreateDocument(string title) => _store.CreateDocument(title);
     public BlockSnapshot AddBlock(string documentId, string? parentId, string order, BlockDraft draft) => _store.Insert(documentId, parentId, order, draft);
     public BlockSnapshot UpdateBlock(string documentId, string blockId, long expectedSequence, BlockDraft draft) => _store.Update(documentId, blockId, expectedSequence, draft);

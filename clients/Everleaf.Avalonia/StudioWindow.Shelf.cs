@@ -56,7 +56,10 @@ internal sealed partial class StudioWindow
     {
         showingShelf = true; shell.IsVisible = false; focus = false;
         if (shelfPage != null) surface.Children.Remove(shelfPage);
-        var top = Row("*,Auto", Logo(), book == null ? new Border() : B(Line(7, Glyph("book"), T("返回写作")), () => Run(() => OpenBook(book.Id))));
+        var tools = Line(8, B(Line(7, Glyph("trash"), T("回收站")), LibraryTrash, "回收站"),
+            B(Line(7, Glyph("settings"), T("设置")), Settings, "设置"));
+        if (book != null) tools.Children.Add(B(Line(7, Glyph("book"), T("返回写作")), () => Run(() => OpenBook(book.Id))));
+        var top = Row("*,Auto", Logo(), tools);
         top.VerticalAlignment = VerticalAlignment.Center;
         var grid = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Left };
         var filter = new TextBox { Width = 210, PlaceholderText = "搜索书名", FontFamily = ui, CornerRadius = new(8), BorderBrush = rule, Background = paper };
@@ -71,14 +74,24 @@ internal sealed partial class StudioWindow
                 title.FontFamily = serif; title.FontWeight = FontWeight.Bold; title.TextAlignment = TextAlignment.Center;
                 title.Margin = new(12, k == 0 ? 20 : 28, 12, 0); title.MaxLines = 3; title.VerticalAlignment = VerticalAlignment.Top;
                 var jacket = new Grid { Width = 192, Height = 242, Children = { Cover(b.Id, 192, 242), title } };
-                var tile = B(Stack(6, jacket, Box(T(b.Title, 16, ink, true), pad: new(0, 8, 0, 0)), T($"{b.ChapterCount} 章　·　{b.Words:N0} 字", 13, muted)),
+                var tile = B(Stack(6, jacket, Box(T(b.Title, 16, ink, true), pad: new(0, 8, 34, 0)), T($"{b.ChapterCount} 章　·　{b.Words:N0} 字", 13, muted)),
                     () => Run(() => OpenBook(b.Id)), b.Title);
-                tile.Padding = new(0); tile.Width = 192; tile.Margin = new(0, 0, 26, 28); grid.Children.Add(tile);
+                tile.Padding = new(0); tile.Width = 192;
+                var remove = I("trash", "删除作品", () => DeleteBook(b));
+                remove.IsEnabled = !shelf.IsReadOnly;
+                remove.HorizontalAlignment = HorizontalAlignment.Right;
+                remove.VerticalAlignment = VerticalAlignment.Bottom;
+                remove.Background = side;
+                remove.Margin = new(0, 0, 0, 7);
+                ToolTip.SetTip(remove, "删除作品 · " + b.Title);
+                grid.Children.Add(new Grid { Width = 192, Margin = new(0, 0, 26, 28), Children = { tile, remove } });
             }
             if (grid.Children.Count == 0) grid.Children.Add(T(shelf.Books.IsEmpty ? "书架还是空的，创建第一部作品开始写作。" : "没有匹配的书名", 15, muted));
         }
         filter.TextChanged += (_, _) => Tiles(); Tiles();
-        var page = Stack(24, Row("*,Auto", T("我的书架", 30, ink, true, serif), Primary("＋  新建作品", NewBook)));
+        var actions = Line(10, B(Line(7, Glyph("import", accent), T("导入 TXT", 14, accent)), ImportText, "导入 TXT"),
+            Primary("＋  新建作品", NewBook));
+        var page = Stack(24, Row("*,Auto", T("我的书架", 30, ink, true, serif), actions));
         if (book != null)
         {
             var hero = new Grid { Height = 244 };
@@ -91,7 +104,7 @@ internal sealed partial class StudioWindow
                 hero.Children.Add(Row("29*,71*", new Border(), crop));
             }
             var fg = isCoast ? Brush("#193d34") : ink;
-            var resume = Stack(10, T("上 次 写 到", 13, fg), T(book.Title, 34, fg, true, serif), T(Number(Index + 1) + "　" + Current.Metadata.Title, 15, fg),
+            var resume = Stack(10, T("上 次 写 到", 13, fg), T(book.Title, 34, fg, true, serif), T(Current.Metadata.Title, 15, fg),
                 Box(Primary("继续写作　→", () => Run(() => OpenBook(book.Id))), pad: new(0, 14, 0, 0)));
             resume.Children[^1].HorizontalAlignment = HorizontalAlignment.Left;
             resume.VerticalAlignment = VerticalAlignment.Center; resume.Margin = new(48, 0, 20, 0);
@@ -104,7 +117,7 @@ internal sealed partial class StudioWindow
         var bottom = Row("*,Auto", T(example ? "示例书架 · 独立保存" : "本机书架", 13, muted),
             B(T(example ? "打开我的书架" : "浏览示例书架", 14, accent), OpenOtherLibrary));
         page.Children.Add(bottom);
-        shelfPage = Box(Rows("64,*", Edge(top, rule, new(0, 0, 0, 1), paper, new(48, 0)), Scroll(page)), side);
+        shelfPage = Box(Rows("64,*", Edge(top, rule, new(0, 0, 0, 1), paper, new(24, 0)), Scroll(page)), side);
         surface.Children.Insert(1, shelfPage);
     }
     private void OpenOtherLibrary()

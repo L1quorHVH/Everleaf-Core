@@ -14,10 +14,10 @@ namespace Everleaf.Studio;
 
 internal sealed partial class StudioWindow
 {
-    private static string Number(int n) => "第" + (n < 10 ? "〇一二三四五六七八九"[n].ToString() : n < 20 ? "十" + (n == 10 ? "" : "〇一二三四五六七八九"[n % 10].ToString()) : n.ToString()) + "章";
+    private string EntryTitle(OutlineEntry entry) => entry.Id == Current.ChapterId ? Current.Metadata.Title : entry.Title;
     private int Index => Array.FindIndex(chapters, x => x.Id == Current.ChapterId);
     private int CoverIndex(string id) => prefs.Covers.GetValueOrDefault(id, 1);
-    private void Navigation()
+    private void Navigation(string? reveal = null)
     {
         var label = B(Row("Auto,*,Auto", Cover(book.Id, 40, 55), Box(Stack(5, T(book.Title, 17, ink, true),
             T($"{chapters.Length} 章 · {(book.Entries.Any(x => x.Kind == BlockKind.Volume) ? "分卷手稿" : "手稿")}", 12, muted)), pad: new(13, 0)), Glyph("switch")),
@@ -26,35 +26,38 @@ internal sealed partial class StudioWindow
         var search = B(Row("Auto,*,Auto", Glyph("search", muted, 16), Box(T("搜索全书", 13, muted), pad: new(10, 0)),
             Edge(Box(T("Ctrl K", 12, muted), pad: new(5, 1)), rule, new(1))), Search, "搜索全书 · Ctrl K", true);
         search.Margin = new(20, 0); search.Height = 38; search.Background = paper; search.BorderBrush = rule; search.BorderThickness = new(1);
-        var tools = Box(Row("*,Auto,Auto", T("目 录", 13, muted, true), I("fold", "展开或收起全部卷", () =>
+        var tools = Box(Row("*,Auto", T("目 录", 13, muted, true), I("fold", "展开或收起全部卷", () =>
         {
-            if (folded.Count != 0) folded.Clear(); else foreach (var c in chapters) folded.Add(c.VolumeId ?? ""); Navigation();
-        }), I("plus", "新建章节", NewChapter)), pad: new(24, 21, 14, 8));
+            if (folded.Count != 0) folded.Clear(); else foreach (var v in book.Entries.Where(e => e.Kind == BlockKind.Volume)) folded.Add(v.Id); Navigation();
+        })), pad: new(24, 21, 14, 8));
         var list = Stack(3); Button? selected = null;
         void Entry(OutlineEntry entry)
         {
-            int n = Array.IndexOf(chapters, entry);
             bool current = entry.Id == Current.ChapterId;
-            var row = Row("34,*,20", T((n + 1).ToString("00"), 13, current ? accent : muted),
-                T(current ? Current.Metadata.Title : entry.Title, 14, current ? accent : ink, current),
-                current ? Glyph("edit", accent, 15) : entry.State == BlockStatus.Done ? Glyph("done", accent, 15) : new Border());
-            var b = B(row, () => Run(() => OpenBook(book.Id, entry.Id)), stretch: true);
-            b.Height = 39; b.Padding = new(35, 0, 9, 0);
-            if (current) { selected = b; b.Background = active; }
+            var title = EntryTitle(entry);
+            var row = Row("24,*", Glyph(current ? "edit" : entry.State == BlockStatus.Done ? "done" : "summary",
+                current ? accent : muted, 15), T(title, 14, current ? accent : ink, current));
+            var b = B(row, () => Run(() => OpenBook(book.Id, entry.Id)), title, true);
+            b.Height = 39; b.Padding = new(entry.VolumeId == null ? 14 : 33, 0, 9, 0);
+            if (current) b.Background = active;
+            if (reveal == null ? current : reveal == entry.Id) selected = b;
+            AttachOutlineMenu(b, entry);
             list.Children.Add(b);
         }
-        void Group(string key, string title, IEnumerable<OutlineEntry> entries)
+        var groups = chapters.ToLookup(c => c.VolumeId);
+        foreach (var entry in groups[null]) Entry(entry);
+        foreach (var v in book.Entries.Where(e => e.Kind == BlockKind.Volume))
         {
-            var f = folded.Contains(key);
-            var volume = B(Line(10, Glyph(f ? "next" : "down", muted, 14), Glyph("folder"), T(title, 14, ink, true)),
-                () => { if (!folded.Add(key)) folded.Remove(key); Navigation(); }, stretch: true);
-            volume.Height = 44; volume.Padding = new(13, 0); list.Children.Add(volume);
-            if (!f) foreach (var entry in entries) Entry(entry);
+            bool collapsed = folded.Contains(v.Id);
+            var volume = B(Row("21,25,*", Glyph(collapsed ? "next" : "down", muted, 14),
+                Glyph("folder"), T(v.Title, 14, ink, true)),
+                () => { if (!folded.Add(v.Id)) folded.Remove(v.Id); Navigation(); }, v.Title, true);
+            volume.Height = 44; volume.Padding = new(13, 0);
+            if (reveal == v.Id) selected = volume;
+            AttachOutlineMenu(volume, v);
+            list.Children.Add(volume);
+            if (!collapsed) foreach (var e in groups[v.Id]) Entry(e);
         }
-        var loose = chapters.Where(c => c.VolumeId == null);
-        if (CoverIndex(book.Id) == 0) Group("", "第一卷　离岸", loose);
-        else foreach (var e in loose) Entry(e);
-        foreach (var v in book.Entries.Where(c => c.Kind == BlockKind.Volume)) Group(v.Id, v.Title, chapters.Where(c => c.VolumeId == v.Id));
         var brand = Box(Row("*,Auto", Logo(), I("left", "收起目录", () => { showLeft = false; ResizeStudio(); })), pad: new(24, 0, 16, 0));
         brand.Height = 64; brand.VerticalAlignment = VerticalAlignment.Center; brand.Child!.VerticalAlignment = VerticalAlignment.Center;
         var art = navArt = new Image
@@ -87,6 +90,9 @@ internal sealed partial class StudioWindow
         }
         var tools = Line(7, B(T("Aa", 21, ink, false, Roman), Appearance, "排版与外观"),
             B(Line(6, Glyph("focus", ink), T(focus ? "退出专注" : "专注")), ToggleFocus, "Ctrl Shift F"));
+        tools.Children.Add(ClientSize.Width >= 700
+            ? B(Line(6, Glyph("settings"), T("设置")), Settings, "设置")
+            : I("settings", "设置", Settings));
         if (!focus)
         {
             tools.Children.Add(Separator());
@@ -117,8 +123,11 @@ internal sealed partial class StudioWindow
             HorizontalAlignment = HorizontalAlignment.Left,
             Data = Geometry.Parse("M1 4Q5.5 0 10 4T19 4T28 4T37 4T46 4T55 4M1 9Q5.5 5 10 9T19 9T28 9T37 9T46 9T55 9")
         };
-        var no = T(Number(Index + 1), 14, accent); no.LetterSpacing = 3;
-        heading.Child = Stack(0, Line(14, no, new Border { Width = 26, Height = 1, Background = accent, Opacity = .5 }, state),
+        var volume = book.Entries.FirstOrDefault(e => e.Id == chapters[Index].VolumeId);
+        var category = T(volume?.Title ?? "正文", 14, accent);
+        category.MaxWidth = Math.Max(110, Math.Min(310, ClientSize.Width * .32));
+        var caption = Line(14, category, new Border { Width = 26, Height = 1, Background = accent, Opacity = .5 }, state);
+        heading.Child = Stack(0, caption,
             Box(name, pad: new(0, 12, 0, 20)), Box(wave, pad: new(0, 0, 0, 31)));
     }
     private void Footer()
@@ -143,16 +152,18 @@ internal sealed partial class StudioWindow
         editor.FontSize = size; editor.LineHeight = size * (prefs.Spacing + .59);
         editor.Foreground = ink; editor.CaretBrush = accent;
         editor.SelectionBrush = Brush(prefs.Theme == "夜航" ? "#396554" : "#b6ddcb");
-        editor.SelectionForegroundBrush = ink;
+        // The normal foreground already has contrast on both selection colors. A separate
+        // foreground forces shaping overrides for the selected range on every caret move.
+        editor.SelectionForegroundBrush = null;
         marks.Attach(editor, () => Current, () => focus, paper, amber, prefs);
     }
     private void Details()
     {
-        visibleCommentCount = Comments().Count();
+        commentCards = CommentCards().ToArray();
         var buttons = new[] { "章纲", "批注", "版本" }.Select((name, i) =>
         {
             var label = T(name, 14, i == tab ? accent : muted, i == tab);
-            Control face = i == 1 ? Line(6, label, Box(T(visibleCommentCount.ToString(), 12, muted), hover, new(5, 0), 5)) : label;
+            Control face = i == 1 ? Line(6, label, Box(T(commentCards.Length.ToString(), 12, muted), hover, new(5, 0), 5)) : label;
             var b = B(face, () => SelectTab(i), name, stretch: true);
             b.HorizontalContentAlignment = HorizontalAlignment.Center;
             b.Height = 63;
@@ -199,10 +210,10 @@ internal sealed partial class StudioWindow
         else if (tab == 1)
         {
             content.Children.Add(Section("note", "本章批注", I("plus", "新增批注", AddNote)));
-            foreach (var item in Comments())
+            foreach (var item in commentCards)
             {
                 var b = B(Stack(8, Edge(Wrap(item.Quote, 13, muted, 24), Brush("#bb8734"), new(2, 0, 0, 0), pad: new(10, 0)),
-                    Wrap(item.Text)), () => Locate(item.Start, item.End), "回到原文", true);
+                    Wrap(item.Text)), () => LocateComment(item.Id), "回到原文", true);
                 b.Padding = new(0, 14);
                 var row = Row("*,Auto", b, DeleteButton("删除批注", () => DeleteNote(item.Id), 10));
                 content.Children.Add(Edge(row, rule, new(0, 0, 0, 1)));

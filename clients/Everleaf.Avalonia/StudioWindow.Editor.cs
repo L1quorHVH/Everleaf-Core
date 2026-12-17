@@ -32,7 +32,7 @@ internal sealed partial class StudioWindow
         suppress = true;
         try
         {
-            if (editor.Text != s.Content.Text) editor.Text = s.Content.Text;
+            if (editor.Text != s.View.Text) editor.Text = s.View.Text;
             editor.SelectionStart = start; editor.SelectionEnd = end;
             marks.InvalidateVisual();
         }
@@ -44,23 +44,62 @@ internal sealed partial class StudioWindow
     {
         if (suppress || core?.Snapshot.Editor is not { } old) return;
         var value = (editor.Text ?? "").ReplaceLineEndings("\n");
-        var before = old.Content.Text;
+        var before = old.View.Text;
         if (value == before) return;
+        // Prefer the actual selection for repeated characters. A prefix diff alone can move an
+        // insertion to the other side of a comment anchor when both sides contain the same text.
+        if (editor.Commit is { } typed && typed.To <= before.Length &&
+            value.Length == before.Length + typed.Text.Length - (typed.To - typed.From) &&
+            value.AsSpan(typed.From, typed.Text.Length).SequenceEqual(typed.Text) &&
+            value.AsSpan(0, typed.From).SequenceEqual(before.AsSpan(0, typed.From)) &&
+            value.AsSpan(typed.From + typed.Text.Length).SequenceEqual(before.AsSpan(typed.To)))
+        {
+            ApplyInput(old, typed.From, typed.To, typed.Text, true);
+            return;
+        }
         int from = 0;
         while (from < before.Length && from < value.Length && before[from] == value[from]) from++;
         if (from > 0 && char.IsHighSurrogate(before[from - 1])) from--;
         int to = before.Length, stop = value.Length;
         while (to > from && stop > from && before[to - 1] == value[stop - 1]) { to--; stop--; }
         if (to < before.Length && char.IsLowSurrogate(before[to])) { to++; stop++; }
-        var insert = value[from..stop];
-        bool split = insert == "\n" && !softBreak;
-        var result = core.Edit(old.Token, new ReplaceText(from, to, split ? "" : insert, split));
+        ApplyInput(old, from, to, value[from..stop], false);
+    }
+
+    private Guid typingGroup;
+    private long lastTyped;
+    private int groupLength;
+    private void ApplyInput(EditorSnapshot old, int from, int to, string insert, bool typed)
+    {
+        EditorCommand command;
+        if (typed && from == to && insert.Length is > 0 and <= 32 && insert.IndexOfAny(['\n', '\r']) < 0)
+        {
+            var now = Environment.TickCount64;
+            if (typingGroup == default || now - lastTyped > 1000 || groupLength + insert.Length > 32)
+            {
+                typingGroup = Guid.NewGuid();
+                groupLength = 0;
+            }
+            command = new TypeText(from, insert, typingGroup);
+            groupLength += insert.Length;
+            lastTyped = now;
+            if ("。！？!?；;".Contains(insert[^1])) typingGroup = default;
+        }
+        else
+        {
+            typingGroup = default;
+            bool split = insert == "\n" && !softBreak;
+            command = new ReplaceText(from, to, split ? "" : insert, split);
+        }
+        var result = core.Edit(old.Token, command);
         if (result.Error != null)
         {
+            typingGroup = default;
             SetText(old, from, to);
             Notice(result.Error.Diagnostic);
         }
-        else if (editor.Text != Current.Content.Text) SetText(Current, Current.View.Anchor, Current.View.Caret);
+        else if (result.Value!.Editor is { } updated && editor.Text != updated.View.Text)
+            SetText(updated, updated.View.Anchor, updated.View.Caret);
         Changed();
     }
     private bool softBreak;
@@ -68,7 +107,7 @@ internal sealed partial class StudioWindow
     {
         var before = Current;
         if (before.Content.Paragraphs.Count == 0) throw new InvalidOperationException("先写一段正文再添加批注。");
-        var quote = before.Content.Text[Math.Min(a, b)..Math.Max(a, b)];
+        var quote = before.View.Text[Math.Min(a, b)..Math.Max(a, b)];
         if (quote.Contains('\n')) throw new InvalidOperationException("请选择同一段内的文字。");
         var old = before.Content.Paragraphs.SelectMany(p => p.Marks).Select(m => m.Mark).OfType<CommentMark>().Select(c => c.Id).ToHashSet();
         var s = Ok(core.Edit(before.Token, new AddComment(a, b, value))).Editor!;
@@ -80,7 +119,16 @@ internal sealed partial class StudioWindow
     {
         DismissDeletion();
         Metrics(); marks.InvalidateVisual();
-        if (tab == 1 || visibleCommentCount != Current.Content.Paragraphs.Sum(p => p.Marks.Count(m => m.Mark is CommentMark))) Details();
+        if (tab == 1)
+        {
+            if (!CommentCards().SequenceEqual(commentCards)) Details();
+            return;
+        }
+        int count = 0;
+        foreach (var paragraph in Current.Content.Paragraphs)
+            foreach (var mark in paragraph.Marks)
+                if (mark.Mark is CommentMark) count++;
+        if (commentCards.Length != count) Details();
     }
     private void Command(EditorCommand command)
     {
@@ -102,6 +150,16 @@ internal sealed partial class StudioWindow
             offset += p.Text.Length + 1;
         }
     }
+    // Positions can move on every keystroke without changing the card's contents.
+    private IEnumerable<(string Id, string Quote, string Text)> CommentCards() =>
+        Comments().Select(c => (c.Id, c.Quote, c.Text));
+
+    private void LocateComment(string id)
+    {
+        foreach (var c in Comments())
+            if (c.Id == id) { Locate(c.Start, c.End); return; }
+    }
+
     private void Locate(int start, int end)
     {
         if (focus) ToggleFocus();
@@ -115,7 +173,8 @@ internal sealed partial class StudioWindow
     }
     private void UpdateSelectionAction()
     {
-        if (selectionAction == null) return;
+        if (selectionAction == null || showingShelf || core?.Snapshot.Editor == null) return;
+        UpdateWordLabel(Words());
         int a = Math.Min(editor.SelectionStart, editor.SelectionEnd);
         int b = Math.Max(editor.SelectionStart, editor.SelectionEnd);
         selectionAction.IsVisible = !focus && a < b && editor.Text is { } text && b <= text.Length
@@ -123,13 +182,25 @@ internal sealed partial class StudioWindow
     }
     private void Shortcut(object? sender, KeyEventArgs e)
     {
-        if (Composing || busy || showingShelf || closing) return;
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown
+            or Key.Back or Key.Delete or Key.Enter or Key.Escape || e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            typingGroup = default;
+        if (Composing || busy || closing) return;
+        if (e.Key == Key.OemComma && e.KeyModifiers == KeyModifiers.Control)
+        {
+            e.Handled = true;
+            Settings();
+            return;
+        }
+        if (showingShelf) return;
         softBreak = e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         if (e.Key == Key.Escape) { if (focus) ToggleFocus(); else Dismiss(); e.Handled = true; return; }
         if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0) return;
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         switch (e.Key)
         {
+            case Key.X or Key.C or Key.V when editor.IsFocused && !shift:
+                TransferText(e.Key); break;
             case Key.K: Search(); break;
             case Key.F when shift: ToggleFocus(); break;
             case Key.M: AddNote(); break;
@@ -163,24 +234,32 @@ internal sealed class ManuscriptLayer : Control
     public override void Render(DrawingContext dc)
     {
         if (text?.GetVisualDescendants().OfType<TextPresenter>().FirstOrDefault() is not { } p ||
-            get?.Invoke() is not { } s || !string.IsNullOrEmpty(p.PreeditText) || text.Text != s.Content.Text) return;
+            get?.Invoke() is not { } s || !string.IsNullOrEmpty(p.PreeditText) || text.Text != s.View.Text) return;
         var origin = p.TranslatePoint(default, this) ?? default;
         var layout = p.TextLayout;
         int offset = 0;
+        bool focus = focusing!();
         foreach (var para in s.Content.Paragraphs)
         {
             var end = offset + para.Text.Length;
-            if (focusing!())
+            if (focus)
             {
-                if (text.CaretIndex < offset || text.CaretIndex > end)
+                if (text.CaretIndex <= end)
                 {
+                    // A hard paragraph occupies whole lines, including its wrapped and soft-break lines.
+                    var top = Math.Clamp(origin.Y + layout.HitTestTextPosition(offset).Top, 0, Bounds.Height);
+                    var bottom = Math.Clamp(origin.Y + layout.HitTestTextPosition(end).Bottom, top, Bounds.Height);
                     using var fade = dc.PushOpacity(.37);
-                    foreach (var rect in layout.HitTestTextRange(offset, para.Text.Length))
-                        dc.DrawRectangle(paper, null, rect.Translate((Vector)origin));
+                    if (top > 0) dc.DrawRectangle(paper, null, new Rect(0, 0, Bounds.Width, top));
+                    if (bottom < Bounds.Height) dc.DrawRectangle(paper, null, new Rect(0, bottom, Bounds.Width, Bounds.Height - bottom));
+                    return;
                 }
+                offset = end + 1;
+                continue;
             }
-            else foreach (var m in para.Marks.Where(m => m.Mark is CommentMark))
+            foreach (var m in para.Marks)
             {
+                if (m.Mark is not CommentMark) continue;
                 int start = QuoteHint.Start(prefs, para, m);
                 var endPoint = layout.HitTestTextPosition(offset).Translate((Vector)origin);
                 var linePen = new Pen(new SolidColorBrush(Color.Parse("#B27A23")), 1.3);

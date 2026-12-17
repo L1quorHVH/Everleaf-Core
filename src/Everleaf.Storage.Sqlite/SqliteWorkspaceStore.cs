@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Everleaf.Application;
 using Everleaf.Core.Domain;
 using Everleaf.Core.Services;
@@ -7,7 +8,7 @@ namespace Everleaf.Storage.Sqlite;
 
 /// <summary>SQLite 用例适配器。应用层只依赖 IWorkspaceStore，具体驱动留在本程序集。</summary>
 public sealed partial class SqliteWorkspaceStore : IWorkspaceStore, ILibraryWorkspaceStore,
-    ISearchWorkspaceStore, IHistoryWorkspaceStore, IBackupWorkspaceStore, IArchiveWorkspaceStore
+    ISearchWorkspaceStore, IHistoryWorkspaceStore, IBackupWorkspaceStore, IArchiveWorkspaceStore, IBookImportStore, ILibraryTrashStore
 {
     private readonly string _databasePath;
     private ManuscriptService _service;
@@ -27,6 +28,26 @@ public sealed partial class SqliteWorkspaceStore : IWorkspaceStore, ILibraryWork
 
     public static Task<SqliteWorkspaceStore> OpenAsync(string databasePath, CancellationToken cancellationToken = default) =>
         RunAsync(() => new SqliteWorkspaceStore(databasePath), cancellationToken);
+
+    public Task<ImmutableArray<LibraryTrashItem>> ReadLibraryTrashAsync(CancellationToken cancellationToken) =>
+        RunAsync(_service.ReadLibraryTrash, cancellationToken);
+
+    public Task DeleteBookAsync(string documentId, CancellationToken cancellationToken) =>
+        RunAsync(() => { RequireWritable(); _service.DeleteBook(documentId); return true; }, cancellationToken);
+
+    public Task<ImmutableArray<string>> DeleteOutlineAsync(string documentId, string entryId, BlockKind kind, long expectedSequence,
+        CancellationToken cancellationToken) =>
+        RunAsync(() => { RequireWritable(); return _service.DeleteOutline(documentId, entryId, kind, expectedSequence); }, cancellationToken);
+
+    public Task RestoreLibraryItemAsync(LibraryTrashItem item, CancellationToken cancellationToken) =>
+        RunAsync(() => { RequireWritable(); _service.RestoreLibraryItem(item); return true; }, cancellationToken);
+
+    public Task<string> ImportBookAsync(string title, ImmutableArray<ImportedChapter> chapters, CancellationToken cancellationToken) =>
+        RunAsync(() =>
+        {
+            RequireWritable();
+            return _service.ImportBook(title, chapters);
+        }, cancellationToken);
 
     public Task<ChapterWorkspace> CreateBookAsync(string title, string? seriesId, CancellationToken cancellationToken) =>
         RunAsync(() =>

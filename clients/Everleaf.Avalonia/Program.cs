@@ -27,7 +27,9 @@ public sealed partial class App : Avalonia.Application
     }
 }
 
-internal sealed class Preferences
+internal sealed record WritingPosition(int Caret, double ScrollY);
+
+internal sealed record Preferences
 {
     public string Theme { get; set; } = "暖纸";
     public double Zoom { get; set; } = 100;
@@ -38,6 +40,7 @@ internal sealed class Preferences
     public string? LastBook { get; set; }
     public Dictionary<string, string> Chapters { get; set; } = new();
     public Dictionary<string, int> Covers { get; set; } = new();
+    public Dictionary<string, WritingPosition> Positions { get; set; } = new();
 
     public static Preferences Load(string path)
     {

@@ -4,7 +4,26 @@ using Everleaf.Core.Domain;
 namespace Everleaf.Application;
 
 [Flags]
-public enum WorkspaceCapabilities { None = 0, Library = 1, Search = 2, History = 4, Backups = 8, OpenArchive = 16 }
+public enum WorkspaceCapabilities { None = 0, Library = 1, Search = 2, History = 4, Backups = 8, OpenArchive = 16, BookImport = 32, LibraryTrash = 64 }
+
+public sealed record LibraryTrashItem(string DocumentId, string BookTitle, string? EntryId, string? EntryTitle, long DeletedAt, BlockKind Kind);
+
+public interface ILibraryTrashStore
+{
+    Task<ImmutableArray<LibraryTrashItem>> ReadLibraryTrashAsync(CancellationToken cancellationToken);
+    Task DeleteBookAsync(string documentId, CancellationToken cancellationToken);
+    Task<ImmutableArray<string>> DeleteOutlineAsync(string documentId, string entryId, BlockKind kind, long expectedSequence,
+        CancellationToken cancellationToken);
+    Task RestoreLibraryItemAsync(LibraryTrashItem item, CancellationToken cancellationToken);
+}
+
+public sealed record ImportedChapter(string Title, ImmutableArray<string> Paragraphs);
+
+/// <summary>在单个事务内创建新作品及全部章节，返回新作品 ID，保留当前编辑会话。</summary>
+public interface IBookImportStore
+{
+    Task<string> ImportBookAsync(string title, ImmutableArray<ImportedChapter> chapters, CancellationToken cancellationToken);
+}
 
 public sealed record BackupState(string? MirrorDirectory, DateTimeOffset? LastMirror, bool WaitingForMirror,
     bool MirrorOverdue, string? LocalError, string? MirrorError, string? SettingsError);

@@ -58,7 +58,7 @@ await Scenario("系列、作品、卷章、章纲与检索通过统一入口完�
 {
     await using var workspace = Require(await EverleafRuntime.OpenAsync(new(Database())));
     Check(workspace.Capabilities == (WorkspaceCapabilities.Library | WorkspaceCapabilities.Search | WorkspaceCapabilities.History |
-        WorkspaceCapabilities.Backups | WorkspaceCapabilities.OpenArchive), "默认适配器公开完整业务能力");
+        WorkspaceCapabilities.Backups | WorkspaceCapabilities.OpenArchive | WorkspaceCapabilities.BookImport | WorkspaceCapabilities.LibraryTrash), "默认适配器公开完整业务能力");
     var series = Require(await workspace.CreateSeriesAsync("系列甲"));
     var first = Require(await workspace.CreateBookAsync("作品甲", series.Id)).Editor!;
     var volume = Require(await workspace.CreateVolumeAsync(first.DocumentId, "上卷"));
@@ -77,6 +77,156 @@ await Scenario("系列、作品、卷章、章纲与检索通过统一入口完�
     Require(await workspace.EditBookAsync(first.DocumentId, "作品乙", null));
     Check(Require(await workspace.ReadShelfAsync()).Books.Single() is { Title: "作品乙", SeriesId: null }, "作品编辑和系列归属生效");
     Check(Require(await workspace.ReadProgressAsync(first.DocumentId, DateOnly.FromDateTime(DateTime.Today))).Words > 0, "统计查询可用");
+});
+
+await Scenario("TXT 预览识别编码、标题、缩进与不同换行，拒绝空白和非文本", () =>
+{
+    const string sample = "序言\r\n第一章 雾港\r\n　风停了\r\r第二章：来信\n末段𠮷\n";
+    foreach (var encoding in new[] { System.Text.Encoding.UTF8, System.Text.Encoding.Unicode,
+        System.Text.Encoding.BigEndianUnicode, System.Text.CodePagesEncodingProvider.Instance.GetEncoding(54936)! })
+    {
+        var bytes = encoding.GetPreamble().Concat(encoding.GetBytes(sample)).ToArray();
+        var plan = PlainTextImport.Parse(bytes);
+        Check(plan.Chapters.Select(x => x.Title).SequenceEqual(["前言", "第一章 雾港", "第二章：来信"]), "分章及前言");
+        Check(plan.Chapters[1].Paragraphs.SequenceEqual(["　风停了", ""]) &&
+            plan.Chapters[2].Paragraphs.SequenceEqual(["末段𠮷", ""]), "空行、缩进、特殊字符");
+        Check(PlainTextImport.Parse(bytes, split: false).Chapters.Single().Paragraphs.Length == 7, "禁止分章");
+    }
+    Check(PlainTextImport.Parse("第 12 章 海风\n第十三章的内容"u8).Chapters.Single().Paragraphs.Single() == "第十三章的内容", "仅匹配标题行");
+    foreach (var bad in new byte[][] { [], [32, 10], [65, 0, 66], [255], [0xFF, 0xFE, 1], new byte[PlainTextImport.MaxBytes + 1] })
+    {
+        try { PlainTextImport.Parse(bad); throw new InvalidOperationException("错误的文件未被拒绝"); }
+        catch (InvalidDataException) { Check(true, "拒绝无效文件"); }
+    }
+    return Task.CompletedTask;
+});
+
+await Scenario("导入新书保持分段、历史与原会话，任一章失败回滚整书", async () =>
+{
+    var path = Database();
+    await using var workspace = Require(await EverleafRuntime.OpenAsync(new(path)));
+    var prior = Require(await workspace.CreateBookAsync("同名")).Editor!;
+    Type(workspace, "原稿");
+    Error(await workspace.ImportBookAsync("无效", [new("正常", ["一"]), new(" ", ["二"])]), WorkspaceErrorCode.Validation);
+    Check(Require(await workspace.ReadShelfAsync()).Books.Length == 1, "失败不留半本书");
+    var id = Require(await workspace.ImportBookAsync("同名", [new("序", ["　海边", "", "𠮷"]), new("第二章", ["灯塔"])]));
+    Check(id != prior.DocumentId && Editor(workspace).Content.Text == "原稿" && !Editor(workspace).IsDirty, "保留原稿和会话");
+    var chapters = Require(await workspace.ReadOutlineAsync(id)).Entries;
+    Check(chapters.Select(c => c.Title).SequenceEqual(["序", "第二章"]), "顺序");
+    Check(Require(await workspace.ReadProgressAsync(id, DateOnly.FromDateTime(DateTime.Today))) is { Words: > 0, TodayNet: 0 }, "导入不算今日创作");
+    Check(Require(await workspace.SearchAsync(id, "灯塔")).Body.Single().ChapterId == chapters[1].Id, "检索导入稿");
+    var v = Require(await workspace.CreateNamedVersionAsync(id, "导入"));
+    Check(Require(await workspace.ReadVersionAsync(id, v.Id)).Blocks.Any(b => b.Body.Plain == "𠮷"), "历史包含导入内容");
+    var first = Require(await workspace.OpenChapterAsync(id, chapters[0].Id)).Editor!;
+    Check(first.Content.Text == "　海边\n\n𠮷" && first.Content.Paragraphs.Count == 3, "保留空行与缩进");
+    Type(workspace, "续写");
+    Require(await workspace.TryCloseAsync());
+    await using var reopened = Require(await EverleafRuntime.OpenAsync(new(path)));
+    Check(Require(await reopened.OpenChapterAsync(id, chapters[0].Id)).Editor!.Content.Text.EndsWith("𠮷续写"), "续写重开");
+});
+
+await Scenario("作品与章节可恢复，删除后无残留正文或失效会话回写", async () =>
+{
+    var path = Database();
+    await using var ws = Require(await EverleafRuntime.OpenAsync(new(path)));
+    var doc = Require(await ws.ImportBookAsync("新书", [new("甲", ["原有"]), new("乙", ["删除测试"]), new("丙", ["后续"])]));
+    var list = Require(await ws.ReadOutlineAsync(doc)).Entries;
+    var chapter = list[1];
+    Require(await ws.OpenChapterAsync(doc, chapter.Id));
+    Type(ws, "尚未保存");
+    var token = Editor(ws).Token;
+    var version = Require(await ws.CreateNamedVersionAsync(doc, "删除前"));
+    Error(await ws.DeleteChapterAsync(doc, chapter.Id, chapter.Sequence + 1), WorkspaceErrorCode.Conflict);
+    Check(Editor(ws).Token == token, "冲突不切换会话");
+    Type(ws, "末尾");
+    Require(await ws.DeleteChapterAsync(doc, chapter.Id, chapter.Sequence));
+    Check(ws.Snapshot.Editor == null, "已删除的章节失效");
+    Error(ws.Edit(token, new ReplaceText(0, 0, "回写")), WorkspaceErrorCode.NoChapter);
+    Check(Require(await ws.ReadOutlineAsync(doc)).Entries.Select(c => c.Title).SequenceEqual(["甲", "丙"]), "相邻章节仍按原顺序");
+    Check(Require(await ws.ReadShelfAsync()).Books.Single() is { ChapterCount: 2, TrashCount: 0 }, "目录计数排除整章");
+    Check(Require(await ws.ReadTrashAsync(doc)).Length == 0, "整章不混入段落回收站");
+    Check(Require(await ws.SearchAsync(doc, "删除测试")).Body.Length == 0, "删除的正文不可搜索");
+    Check(Require(await ws.ReadVersionAsync(doc, version.Id)).Blocks.Any(b => b.Body.Plain.Contains("删除测试")), "历史仍可读");
+    var trash = Require(await ws.ReadLibraryTrashAsync()).Single();
+    var first = Require(await ws.OpenChapterAsync(doc, list[0].Id)).Editor!;
+    Require(await ws.DeleteChapterAsync(doc, list[2].Id, list[2].Sequence));
+    Check(Editor(ws).Token == first.Token, "删除其他章节保留会话");
+    Require(await ws.CreateChapterAsync(doc, "新章"));
+    Require(await ws.RestoreLibraryItemAsync(trash));
+    Error(await ws.RestoreLibraryItemAsync(trash), WorkspaceErrorCode.Conflict);
+    Check(Require(await ws.ReadOutlineAsync(doc)).Entries.Select(c => c.Title).SequenceEqual(["甲", "乙", "新章"]), "重用排序位置后仍可恢复");
+    Check(Require(await ws.OpenChapterAsync(doc, chapter.Id)).Editor!.Content.Text.EndsWith("尚未保存末尾"), "删除时保存未落盘稿");
+    Require(await ws.DeleteBookAsync(doc));
+    Check(ws.Snapshot.Editor == null && Require(await ws.ReadShelfAsync()).Books.Length == 0, "删除整书并清空活动章");
+    Require(await ws.TryCloseAsync());
+    await using var again = Require(await EverleafRuntime.OpenAsync(new(path)));
+    var book = Require(await again.ReadLibraryTrashAsync()).Single();
+    Check(book.EntryId == null, "已删除整书不单列其中章节");
+    Require(await again.RestoreLibraryItemAsync(book));
+    Check(Require(await again.ReadLibraryTrashAsync()).Single().EntryId == list[2].Id, "先前删除的章节未被自动恢复");
+    Check(Require(await again.OpenChapterAsync(doc, chapter.Id)).Editor!.Content.Text.EndsWith("末尾"), "重启后恢复原书");
+    var only = Require(await again.CreateBookAsync("单章")).Editor!;
+    var leaf = Require(await again.ReadOutlineAsync(only.DocumentId)).Entries.Single();
+    Require(await again.DeleteChapterAsync(only.DocumentId, leaf.Id, leaf.Sequence));
+    var blank = Require(await again.ReadOutlineAsync(only.DocumentId)).Entries.Single();
+    Check(blank.Id != leaf.Id && Require(await again.OpenChapterAsync(only.DocumentId, blank.Id)).Editor!.Content.Text == "", "最后一章替换为空白章");
+});
+
+await Scenario("跨卷章节恢复保留批注、章纲和单独删除的段落", async () =>
+{
+    await using var ws = Require(await EverleafRuntime.OpenAsync(new(Database())));
+    var doc = Require(await ws.CreateBookAsync("分卷")).Editor!.DocumentId;
+    var vol = Require(await ws.CreateVolumeAsync(doc, "卷二"));
+    var ch = Require(await ws.CreateChapterAsync(doc, "潮声", vol.Id)).Editor!;
+    Type(ws, "旧段");
+    Require(ws.Edit(Editor(ws).Token, new ReplaceText(2, 2, "", true)));
+    Type(ws, "保留段");
+    Require(await ws.FlushAsync());
+    Require(ws.Edit(Editor(ws).Token, new DeleteParagraph(0, 0)));
+    Require(ws.Edit(Editor(ws).Token, new AddComment(0, 2, "批注内容")));
+    Require(ws.UpdateMetadata(Editor(ws).Token, new("潮声", "摘要", ["情节点"])));
+    var paragraph = Require(await ws.ReadTrashAsync(doc)).Single();
+    var entry = Require(await ws.ReadOutlineAsync(doc)).Entries.Single(x => x.Id == ch.ChapterId);
+    Require(await ws.DeleteChapterAsync(doc, entry.Id, entry.Sequence));
+    Check(Require(await ws.ReadTrashAsync(doc)).Length == 0, "整章回收后隐藏其段落");
+    Require(await ws.RestoreLibraryItemAsync(Require(await ws.ReadLibraryTrashAsync()).Single()));
+    Check(Require(await ws.ReadTrashAsync(doc)).Single().Id == paragraph.Id, "恢复整章不复活旧段落");
+    var opened = Require(await ws.OpenChapterAsync(doc, entry.Id)).Editor!;
+    Check(opened.Content.Text == "保留段" && opened.Metadata.Summary == "摘要" && opened.Metadata.Beats.Single() == "情节点", "保留正文和章纲");
+    Check(opened.Content.Paragraphs.Single().Marks.Any(m => m.Mark is CommentMark { Text: "批注内容" }), "保留批注");
+    Check(Require(await ws.ReadOutlineAsync(doc)).Entries.Single(x => x.Id == entry.Id).VolumeId == vol.Id, "恢复到原卷");
+});
+
+await Scenario("整卷回收和恢复保留章名、顺序、正文及单独回收的章节", async () =>
+{
+    await using var ws = Require(await EverleafRuntime.OpenAsync(new(Database())));
+    var first = Require(await ws.CreateBookAsync("整卷")).Editor!;
+    var doc = first.DocumentId;
+    var volume = Require(await ws.CreateVolumeAsync(doc, "原卷名"));
+    var a = Require(await ws.CreateChapterAsync(doc, "第九章 初见", volume.Id)).Editor!;
+    Type(ws, "旧章");
+    var b = Require(await ws.CreateChapterAsync(doc, "第十二章 重逢", volume.Id)).Editor!;
+    var outline = Require(await ws.ReadOutlineAsync(doc));
+    Require(await ws.DeleteChapterAsync(doc, a.ChapterId, outline.Entries.Single(e => e.Id == a.ChapterId).Sequence));
+    Type(ws, "整卷尚未保存的内容");
+    var renamed = Require(await ws.EditOutlineAsync(doc, volume.Id, volume.Sequence, new("新卷名", null, [])));
+    Error(await ws.DeleteVolumeAsync(doc, volume.Id, volume.Sequence), WorkspaceErrorCode.Conflict);
+    Check(Editor(ws).ChapterId == b.ChapterId, "冲突保留编辑会话");
+    Require(await ws.DeleteVolumeAsync(doc, volume.Id, renamed.Sequence));
+    Check(ws.Snapshot.Editor == null, "整卷删除使活动章节失效");
+    Check(Require(await ws.ReadOutlineAsync(doc)).Entries.Single().Id == first.ChapterId, "其余章节不变");
+    var deleted = Require(await ws.ReadLibraryTrashAsync()).Single();
+    Check(deleted.Kind == BlockKind.Volume && deleted.EntryTitle == "新卷名", "整卷仅显示一个回收项");
+    var fresh = Require(await ws.CreateVolumeAsync(doc, "后续卷"));
+    Require(await ws.RestoreLibraryItemAsync(deleted));
+    var restored = Require(await ws.ReadOutlineAsync(doc));
+    Check(restored.Entries.Where(e => e.Kind == BlockKind.Volume).Select(e => e.Id).SequenceEqual([volume.Id, fresh.Id]), "卷顺序保留");
+    Check(restored.Entries.Single(e => e.VolumeId == volume.Id).Title == "第十二章 重逢", "不重排章号，不复活已删章节");
+    Check(Require(await ws.OpenChapterAsync(doc, b.ChapterId)).Editor!.Content.Text == "整卷尚未保存的内容", "恢复未保存正文");
+    Require(await ws.RestoreLibraryItemAsync(Require(await ws.ReadLibraryTrashAsync()).Single()));
+    Check(Require(await ws.ReadOutlineAsync(doc)).Entries.Where(x => x.VolumeId == volume.Id).Select(x => x.Id).SequenceEqual([a.ChapterId, b.ChapterId]), "单独恢复到原位置");
+    Require(await ws.DeleteVolumeAsync(doc, fresh.Id, fresh.Sequence));
+    Check(Editor(ws).ChapterId == b.ChapterId, "删除空卷保持当前会话");
 });
 
 await Scenario("命名版本、差异、标记完成及收工里程碑不会破坏编辑会话", async () =>

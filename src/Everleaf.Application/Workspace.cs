@@ -433,7 +433,7 @@ public sealed partial class Workspace : IAsyncDisposable
     {
         void Validate(int anchor, int caret)
         {
-            var text = session.Editor.Content.Text;
+            var text = session.View.Text;
             foreach (var position in new[] { anchor, caret })
                 if (position < 0 || position > text.Length ||
                     position > 0 && position < text.Length && char.IsHighSurrogate(text[position - 1]) && char.IsLowSurrogate(text[position]))
@@ -441,6 +441,9 @@ public sealed partial class Workspace : IAsyncDisposable
         }
         switch (command)
         {
+            case TypeText edit:
+                Validate(edit.Position, edit.Position);
+                return session.Editor.Type(edit.Position, edit.Text, edit.Group);
             case ReplaceText edit:
                 Validate(edit.Anchor, edit.Caret);
                 return session.Editor.Replace(edit.Anchor, edit.Caret, edit.Text, edit.SplitParagraph);

@@ -11,7 +11,59 @@ public sealed partial class Workspace
         (_store is ISearchWorkspaceStore ? WorkspaceCapabilities.Search : 0) |
         (_store is IHistoryWorkspaceStore ? WorkspaceCapabilities.History : 0) |
         (_store is IBackupWorkspaceStore ? WorkspaceCapabilities.Backups : 0) |
-        (_store is IArchiveWorkspaceStore ? WorkspaceCapabilities.OpenArchive : 0);
+        (_store is IArchiveWorkspaceStore ? WorkspaceCapabilities.OpenArchive : 0) |
+        (_store is IBookImportStore ? WorkspaceCapabilities.BookImport : 0) |
+        (_store is ILibraryTrashStore ? WorkspaceCapabilities.LibraryTrash : 0);
+
+    public Task<WorkspaceResult<ImmutableArray<LibraryTrashItem>>> ReadLibraryTrashAsync(CancellationToken cancellationToken = default) =>
+        FeatureAsync<ILibraryTrashStore, ImmutableArray<LibraryTrashItem>>(s => s.ReadLibraryTrashAsync(cancellationToken), false, cancellationToken);
+
+    public Task<WorkspaceResult<bool>> DeleteBookAsync(string documentId, CancellationToken cancellationToken = default) =>
+        FeatureAsync<ILibraryTrashStore, bool>(async store =>
+        {
+            await store.DeleteBookAsync(documentId, cancellationToken).ConfigureAwait(false);
+            InvalidateRemovedSession(documentId, null);
+            return true;
+        }, true, cancellationToken);
+
+    public Task<WorkspaceResult<bool>> DeleteChapterAsync(string documentId, string chapterId, long expectedSequence,
+        CancellationToken cancellationToken = default) =>
+        DeleteOutlineAsync(documentId, chapterId, BlockKind.Chapter, expectedSequence, cancellationToken);
+
+    public Task<WorkspaceResult<bool>> DeleteVolumeAsync(string documentId, string volumeId, long expectedSequence,
+        CancellationToken cancellationToken = default) =>
+        DeleteOutlineAsync(documentId, volumeId, BlockKind.Volume, expectedSequence, cancellationToken);
+
+    private Task<WorkspaceResult<bool>> DeleteOutlineAsync(string documentId, string entryId, BlockKind kind, long expectedSequence,
+        CancellationToken cancellationToken) => FeatureAsync<ILibraryTrashStore, bool>(async store =>
+        {
+            var removed = await store.DeleteOutlineAsync(documentId, entryId, kind, expectedSequence, cancellationToken).ConfigureAwait(false);
+            InvalidateRemovedSession(documentId, removed);
+            return true;
+        }, true, cancellationToken);
+
+    private void InvalidateRemovedSession(string doc, ImmutableArray<string>? chapters)
+    {
+        lock (_sync)
+        {
+            if (_session?.Opened.DocumentId == doc && (chapters == null || chapters.Value.Contains(_session.Opened.ChapterId)))
+            {
+                _session = null;
+                PublishLocked();
+            }
+        }
+    }
+
+    public Task<WorkspaceResult<bool>> RestoreLibraryItemAsync(LibraryTrashItem item, CancellationToken cancellationToken = default) =>
+        FeatureAsync<ILibraryTrashStore, bool>(async store =>
+        {
+            await store.RestoreLibraryItemAsync(item, cancellationToken).ConfigureAwait(false);
+            return true;
+        }, true, cancellationToken);
+
+    public Task<WorkspaceResult<string>> ImportBookAsync(string title, ImmutableArray<ImportedChapter> chapters,
+        CancellationToken cancellationToken = default) =>
+        FeatureAsync<IBookImportStore, string>(store => store.ImportBookAsync(title, chapters, cancellationToken), true, cancellationToken);
 
     public Task<WorkspaceResult<SeriesEntry>> CreateSeriesAsync(string name, CancellationToken cancellationToken = default) =>
         FeatureAsync<ILibraryWorkspaceStore, SeriesEntry>(store => store.CreateSeriesAsync(name, cancellationToken), true, cancellationToken);

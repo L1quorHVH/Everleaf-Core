@@ -41,6 +41,7 @@ public sealed class ChapterEditor(ChapterContent initial)
     private readonly Stack<EditStep> _redo = [];
     private readonly List<ChapterTransition> _transitions = [];
     private long _transitionStart;
+    private Guid _typingGroup;
     public ChapterContent Content { get; private set; } = initial;
 
     private record EditStep(ChapterContent Before, int BeforeAnchor, int BeforeCaret, ChapterContent After, int AfterAnchor, int AfterCaret);
@@ -48,13 +49,21 @@ public sealed class ChapterEditor(ChapterContent initial)
     public ChapterView Replace(int anchor, int caret, string value, bool split = false)
         => ReplaceCore(anchor, caret, value, split, commit: true, out _);
 
+    /// <summary>Group adjacent committed insertions into one undo step, keeping each edit immediately saveable.</summary>
+    public ChapterView Type(int position, string value, Guid group)
+    {
+        if (group == Guid.Empty || string.IsNullOrEmpty(value) || value.IndexOfAny(['\r', '\n']) >= 0)
+            throw new ArgumentException("连续输入需要非空的分组标识和单行文字。");
+        return ReplaceCore(position, position, value, split: false, commit: true, out _, group);
+    }
+
     public ChapterContent Preview(int anchor, int caret, string value)
     {
         ReplaceCore(anchor, caret, value, split: false, commit: false, out var result);
         return result;
     }
 
-    private ChapterView ReplaceCore(int anchor, int caret, string value, bool split, bool commit, out ChapterContent preview)
+    private ChapterView ReplaceCore(int anchor, int caret, string value, bool split, bool commit, out ChapterContent preview, Guid group = default)
     {
         preview = Content;
         var start = Math.Min(anchor, caret);
@@ -128,12 +137,16 @@ public sealed class ChapterEditor(ChapterContent initial)
         preview = new ChapterContent(result);
         if (!commit) return new(preview.Text, afterCaret, afterCaret);
         if (transition is not null) _transitions.Add(transition);
-        return Record(preview, anchor, caret, afterCaret, afterCaret);
+        return Record(preview, anchor, caret, afterCaret, afterCaret, group);
     }
 
-    private ChapterView Record(ChapterContent after, int anchor, int caret, int afterAnchor, int afterCaret)
+    private ChapterView Record(ChapterContent after, int anchor, int caret, int afterAnchor, int afterCaret, Guid group = default)
     {
-        _undo.Add(new(Content, anchor, caret, after, afterAnchor, afterCaret));
+        if (group != Guid.Empty && group == _typingGroup && _undo.Count > 0 && _undo[^1].AfterCaret == anchor)
+            _undo[^1] = _undo[^1] with { After = after, AfterAnchor = afterAnchor, AfterCaret = afterCaret };
+        else
+            _undo.Add(new(Content, anchor, caret, after, afterAnchor, afterCaret));
+        _typingGroup = group;
         if (_undo.Count > UndoCapacity) _undo.RemoveAt(0);
         _redo.Clear();
         Content = after;
@@ -232,6 +245,7 @@ public sealed class ChapterEditor(ChapterContent initial)
 
     public ChapterView? Undo()
     {
+        _typingGroup = default;
         if (_undo.Count == 0) return null;
         var edit = _undo[^1];
         _undo.RemoveAt(_undo.Count - 1);
@@ -242,6 +256,7 @@ public sealed class ChapterEditor(ChapterContent initial)
 
     public ChapterView? Redo()
     {
+        _typingGroup = default;
         if (!_redo.TryPop(out var edit)) return null;
         _undo.Add(edit);
         Content = edit.After;

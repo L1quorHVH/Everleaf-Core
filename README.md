@@ -1,5 +1,7 @@
 # Everleaf-Core
 
+[桌面项目迭代计划 · Windows 优先](docs/项目迭代计划.md) · [TXT 导入与统一设置](clients/Everleaf.Avalonia/README.md#导入与设置)
+
 本分支提供 [Everleaf · 雾港 Avalonia 桌面预览](clients/Everleaf.Avalonia/README.md)。用 `Everleaf.Avalonia.sln` 打开客户端，或在仓库根目录执行 `dotnet run --project clients/Everleaf.Avalonia -- --demo` 试写示例作品。
 
 Everleaf-Core 是青笺的无界面写作核心，负责作品与卷章、结构化正文、编辑规则、持久化、历史、搜索、备份及导出。首个目标客户端是 Avalonia，后续允许 WinUI、Electron 和其他技术栈接入。

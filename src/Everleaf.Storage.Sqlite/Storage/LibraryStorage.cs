@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
+using Everleaf.Application;
 using Everleaf.Core.Domain;
 using Microsoft.Data.Sqlite;
 
@@ -31,7 +32,7 @@ internal sealed partial class ManuscriptStore
              (SELECT COALESCE(SUM(b.word_count),0) FROM blocks b WHERE b.doc_id=d.id AND b.deleted_at IS NULL AND b.kind IN {BodyKinds}),
              (SELECT COUNT(*) FROM blocks b WHERE b.doc_id=d.id AND b.deleted_at IS NULL AND b.kind='chapter'),
              d.updated_at,
-             (SELECT COUNT(*) FROM blocks b WHERE b.doc_id=d.id AND b.deleted_at IS NOT NULL
+             (SELECT COUNT(*) FROM blocks b LEFT JOIN blocks p ON p.id=b.parent_id WHERE b.doc_id=d.id AND b.deleted_at IS NOT NULL AND p.deleted_at IS NULL
                 AND b.kind IN ('p','letter','poem','title','note','scene_break'))
             FROM docs d LEFT JOIN series s ON d.series_id=s.id AND s.deleted_at IS NULL
             WHERE d.deleted_at IS NULL ORDER BY d.updated_at DESC, d.ord COLLATE BINARY, d.id
@@ -75,16 +76,48 @@ internal sealed partial class ManuscriptStore
 
     internal OpenChapter CreateBook(string title, string? seriesId) => CreateBookWorkspace(title, seriesId).Chapter;
 
-    internal ChapterWorkspace CreateBookWorkspace(string title, string? seriesId)
+    private static string InsertBook(SqliteConnection connection, SqliteTransaction tx, string title, string? seriesId, long now)
     {
-        title = ValidTitle(title);
+        var id = EntityIds.New();
+        ValidateSeries(connection, tx, seriesId);
+        Execute(connection, tx, "INSERT INTO docs(id,title,series_id,ord,created_at,updated_at) VALUES($id,$title,$series,$ord,$ts,$ts)",
+            ("$id", id), ("$title", ValidTitle(title)), ("$series", seriesId), ("$ord", BookOrder(connection, tx, seriesId, id)), ("$ts", now));
+        return id;
+    }
+
+    internal string ImportBook(string title, ImmutableArray<ImportedChapter> chapters)
+    {
+        if (chapters.IsDefaultOrEmpty) throw new ArgumentException("作品至少需要一章。");
         return Write((connection, tx) =>
         {
-            var id = EntityIds.New();
             var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            ValidateSeries(connection, tx, seriesId);
-            Execute(connection, tx, "INSERT INTO docs(id,title,series_id,ord,created_at,updated_at) VALUES($id,$title,$series,$ord,$ts,$ts)",
-                ("$id", id), ("$title", title), ("$series", seriesId), ("$ord", BookOrder(connection, tx, seriesId, id)), ("$ts", now));
+            var id = InsertBook(connection, tx, title, null, now);
+            // Preserve block history and word counts without crediting existing text to today's writing goal.
+            foreach (var chapter in chapters)
+            {
+                if (chapter == null || chapter.Paragraphs.IsDefault) throw new ArgumentException("章节内容无效。");
+                var parent = CreateOutlineBlock(connection, tx, id, null, BlockKind.Chapter, ValidTitle(chapter.Title), now);
+                string? previous = null, order = null;
+                foreach (var line in chapter.Paragraphs)
+                {
+                    CanonicalJson.ValidateText(line);
+                    order = FractionalIndex.Between(order, null);
+                    var block = NewBlock(id, parent.Id, EntityIds.New(), order, BlockKind.Paragraph, line, now);
+                    WriteChapterBlock(connection, tx, null, block);
+                    AppendVersion(connection, tx, block, "insert", CanonicalJson.Serialize(new { block = StateFields(block), after_id = previous }));
+                    previous = block.Id;
+                }
+            }
+            return id;
+        });
+    }
+
+    internal ChapterWorkspace CreateBookWorkspace(string title, string? seriesId)
+    {
+        return Write((connection, tx) =>
+        {
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var id = InsertBook(connection, tx, title, seriesId, now);
             var first = CreateOutlineBlock(connection, tx, id, null, BlockKind.Chapter, "第一章", now);
             return ReadChapterWorkspace(connection, tx, id, first.Id);
         });
@@ -187,13 +220,13 @@ internal sealed partial class ManuscriptStore
     private static BlockSnapshot CreateOutlineBlock(SqliteConnection connection, SqliteTransaction tx, string doc,
         string? parent, BlockKind kind, string title, long now)
     {
-        string? previousId = null;
-        string? previousOrder = null;
-        using (var command = Command(connection, tx, """
-            SELECT id,ord FROM blocks WHERE doc_id=$doc AND parent_id IS $parent AND deleted_at IS NULL ORDER BY ord COLLATE BINARY DESC LIMIT 1
-            """, ("$doc", doc), ("$parent", parent)))
-        using (var reader = command.ExecuteReader())
-            if (reader.Read()) { previousId = reader.GetString(0); previousOrder = reader.GetString(1); }
+        var previousId = Scalar(connection, tx, """
+            SELECT id FROM blocks WHERE doc_id=$doc AND parent_id IS $parent AND deleted_at IS NULL ORDER BY ord COLLATE BINARY DESC LIMIT 1
+            """, ("$doc", doc), ("$parent", parent)) as string;
+        // Reserve the positions of deleted siblings so that a later restore does not displace new entries.
+        var previousOrder = Scalar(connection, tx, """
+            SELECT MAX(ord COLLATE BINARY) FROM blocks WHERE doc_id=$doc AND parent_id IS $parent
+            """, ("$doc", doc), ("$parent", parent)) as string;
         var block = NewBlock(doc, parent, EntityIds.New(), FractionalIndex.Between(previousOrder, null), kind, title, now);
         WriteChapterBlock(connection, tx, null, block);
         return AppendVersion(connection, tx, block, "insert", CanonicalJson.Serialize(new { block = StateFields(block), after_id = previousId }));

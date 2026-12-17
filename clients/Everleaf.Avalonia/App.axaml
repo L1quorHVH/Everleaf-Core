@@ -1,7 +1,13 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:studio="using:Everleaf.Studio"
              x:Class="Everleaf.Studio.App" RequestedThemeVariant="Light">
   <Application.Styles>
-    <FluentTheme />
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#216C57"/>
+        <ColorPaletteResources x:Key="Dark" Accent="#97D3B7"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
     <Style Selector="Button.flat">
       <Setter Property="Padding" Value="8,0"/>
       <Setter Property="BorderThickness" Value="0"/>
@@ -36,11 +42,9 @@
         <ControlTemplate>
           <ScrollViewer Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Disabled"
                         VerticalScrollBarVisibility="Disabled" BringIntoViewOnFocusChange="False">
-            <TextPresenter Name="PART_TextPresenter" Text="{TemplateBinding Text, Mode=TwoWay}"
+            <studio:ManuscriptPresenter Name="PART_TextPresenter" Text="{TemplateBinding Text, Mode=TwoWay}"
                            TextWrapping="Wrap" LetterSpacing="0.47" LineHeight="{TemplateBinding LineHeight}"
                            CaretIndex="{TemplateBinding CaretIndex}"
-                           SelectionStart="{TemplateBinding SelectionStart}"
-                           SelectionEnd="{TemplateBinding SelectionEnd}"
                            CaretBrush="{TemplateBinding CaretBrush}"
                            SelectionBrush="{TemplateBinding SelectionBrush}"
                            SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"/>

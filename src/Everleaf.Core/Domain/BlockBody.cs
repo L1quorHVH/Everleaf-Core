@@ -156,7 +156,9 @@ internal static class TextExtensions
 
 public static class WordCounter
 {
-    public static (int Words, int Characters) Count(string plain)
+    public static (int Words, int Characters) Count(string plain) => Count(plain.AsSpan());
+
+    public static (int Words, int Characters) Count(ReadOnlySpan<char> plain)
     {
         var words = 0;
         var characters = 0;

@@ -36,6 +36,24 @@ Reject(() => new BlockBody([new RubySpan("甲\n乙", "pinyin")]), "必须拒绝�
 Reject(() => BlockBody.FromText("\ud800"), "必须拒绝损坏的 UTF-16");
 Reject(() => BlockBody.Parse("{\"v\":1,\"spans\":[],\"unknown\":1}"), "未知字段不能静默丢弃");
 
+var typing = new ChapterEditor(new([]));
+var group = Guid.NewGuid();
+typing.Type(0, "风", group);
+var savedDuringTyping = typing.Capture();
+typing.Type(1, "起𠮷", group);
+typing.Acknowledge(savedDuringTyping);
+Check(savedDuringTyping.Content.Text == "风" && typing.Undo() is { Text: "", Caret: 0 }, "保存中连续输入可整组撤销");
+Check(typing.Redo() is { Text: "风起𠮷", Caret: 4 }, "连续输入重做与光标");
+typing.Type(4, "。", group);
+Check(typing.Undo()?.Text == "风起𠮷", "重做后不能继续合并");
+typing.Type(4, "潮", group);
+typing.Type(0, "海", group);
+Check(typing.Undo()?.Text == "风起𠮷潮", "非相邻输入不合并");
+typing.Replace(5, 5, "贴");
+typing.Type(6, "云", group);
+Check(typing.Undo()?.Text == "风起𠮷潮贴" && typing.Undo()?.Text == "风起𠮷潮", "普通替换保留独立撤销");
+Reject(() => typing.Type(0, "\n", group), "换段不能合并为打字");
+
 var random = new Random(20261201);
 for (var i = 0; i < 1000; i++)
 {
