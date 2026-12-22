@@ -16,6 +16,9 @@ public sealed class ManuscriptService
     public ImmutableArray<string> StartupWarnings => _store.StartupWarnings;
     public ManuscriptService(string databasePath) => _store = new(databasePath);
     internal ImmutableArray<LibraryTrashItem> ReadLibraryTrash() => _store.ReadLibraryTrash();
+    internal CompositionResult Arrange(OpenChapter chapter, long revision, ChapterChange change) =>
+        _store.Arrange(chapter, revision, change);
+    internal void SetBookDetails(string doc, BookDetails details) => _store.SetBookDetails(doc, details);
     internal void DeleteBook(string doc) => _store.DeleteBook(doc);
     internal ImmutableArray<string> DeleteOutline(string doc, string entry, BlockKind kind, long sequence) =>
         _store.DeleteOutline(doc, entry, kind, sequence);
@@ -53,6 +56,8 @@ public sealed class ManuscriptService
     public SearchResults Search(string doc, string query, string? chapter = null, int limit = 100) => _store.Search(doc, query, chapter, limit);
     public ManuscriptVersion CreateNamedVersion(string doc, string label, string? note = null) => _store.CreateNamedVersion(doc, label, note);
     public ImmutableArray<ManuscriptVersion> ReadVersions(string doc, int offset = 0, int limit = 80) => _store.ReadVersions(doc, offset, limit);
+    internal RestoredChapter CopyVersionChapter(string doc, string chapter, string version, string title) =>
+        _store.CopyVersionChapter(doc, chapter, version, title);
     public HistoricalManuscript ReadVersionContent(string doc, string versionId) => _store.ReadVersionContent(doc, versionId);
     public ManuscriptVersion? CreateMilestone(string doc, string chapter, Milestone cause) => _store.CreateMilestone(doc, chapter, cause, DateTimeOffset.Now);
     public ManuscriptVersion? MarkChapterDone(string doc, string chapter, long expectedRevision) => _store.MarkChapterDone(doc, chapter, expectedRevision);

@@ -17,7 +17,7 @@ internal sealed partial class ManuscriptStore
         string[] probes =
         [
             "SELECT id,name,ord,created_at,updated_at,deleted_at FROM series LIMIT 0",
-            "SELECT id,series_id,ord,title,created_at,updated_at,deleted_at FROM docs LIMIT 0",
+            "SELECT id,series_id,ord,title,created_at,updated_at,deleted_at,meta_json FROM docs LIMIT 0",
             "SELECT id,doc_id,parent_id,ord,kind,body,format,body_hash,plain,summary,beats_json,attrs_json,state,word_count,char_count,created_at,updated_at,deleted_at FROM blocks LIMIT 0",
             "SELECT block_id,doc_id,seq,parent_id,ord,kind,body_hash,summary,beats_json,attrs_json,state,deleted_at,ts FROM block_versions LIMIT 0",
             "SELECT seq,doc_id,ts,kind,block_id,payload FROM ops LIMIT 0",

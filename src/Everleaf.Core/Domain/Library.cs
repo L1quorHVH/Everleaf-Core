@@ -3,7 +3,13 @@ using System.Collections.Immutable;
 namespace Everleaf.Core.Domain;
 
 public sealed record SeriesEntry(string Id, string Name);
-public sealed record ShelfBook(string Id, string Title, string? SeriesId, long Words, int ChapterCount, long UpdatedAt = 0, int TrashCount = 0);
+public sealed record ShelfBook(string Id, string Title, string? SeriesId, long Words, int ChapterCount, long UpdatedAt = 0, int TrashCount = 0)
+{
+    public string Author { get; init; } = "";
+    public string Description { get; init; } = "";
+    public bool Pinned { get; init; }
+}
+public sealed record BookDetails(string Title, string? SeriesId, string Author, string Description, bool Pinned, string? NewSeries = null);
 public sealed record LibraryShelf(ImmutableArray<SeriesEntry> Series, ImmutableArray<ShelfBook> Books, bool IsReadOnly);
 public sealed record OutlineEntry(string Id, string? VolumeId, BlockKind Kind, string Title, long Sequence, string? Summary, ImmutableArray<string> Beats)
 {

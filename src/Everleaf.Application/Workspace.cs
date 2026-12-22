@@ -461,6 +461,9 @@ public sealed partial class Workspace : IAsyncDisposable
             case AddComment edit:
                 Validate(edit.Anchor, edit.Caret);
                 return session.Editor.AddComment(edit.Anchor, edit.Caret, edit.Text);
+            case EditComment edit:
+                Validate(edit.Anchor, edit.Caret);
+                return session.Editor.EditComment(edit.Anchor, edit.Caret, edit.CommentId, edit.Text, edit.Reanchor);
             case RemoveComment edit:
                 Validate(edit.Anchor, edit.Caret);
                 return session.Editor.RemoveComment(edit.Anchor, edit.Caret, edit.CommentId);

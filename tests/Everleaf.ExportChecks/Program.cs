@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.IO.Compression;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -47,6 +48,66 @@ Error(catalog.Prepare(book, new("missing")), WorkspaceErrorCode.NotFound);
 var emptyAttributes = Require(catalog.Prepare(book with { Blocks = [paragraph with { AttributesJson = "{\"v\":1}" }] }, new("everleaf.txt")));
 Check(!emptyAttributes.Warnings.Any(warning => warning.Kind == ExportLossKind.ParagraphLayout), "空属性版本标记不误报排版损失");
 
+var volume = Block("v", null, "a1", BlockKind.Volume, BlockBody.FromText("北卷"));
+var second = Block("c2", "v", "a0", BlockKind.Chapter, BlockBody.FromText("归来"));
+var other = Block("p2", "c2", "a0", BlockKind.Paragraph, BlockBody.FromText("潮声𠮷"));
+var complete = book with { Blocks = book.Blocks.Add(volume).Add(second).Add(other) };
+var selected = BookSelection.SelectChapters(complete, ["c2"], "第{n}章 {title}");
+Check(selected.ToText().Contains("北卷") && selected.ToText().Contains("第1章 归来") &&
+    !selected.ToText().Contains("甲乙") && second.Body.Plain == "归来", "选章导出只保留有关卷章，模板不回写");
+Reject(() => BookSelection.SelectChapters(complete, [], "{title}"));
+Reject(() => BookSelection.SelectChapters(complete, ["gone"]));
+Reject(() => BookSelection.SelectChapters(complete, ["c2"], "固定字样"));
+using (var rendered = new MemoryStream())
+{
+    Require(await Require(catalog.Prepare(selected, new("everleaf.docx"))).WriteAsync(rendered));
+    var again = ManuscriptImport.Parse(rendered.ToArray(), "测试.docx");
+    Check(again.Chapters.Single() is { Title: "第1章 归来", Volume: "北卷", StartsVolume: true } data &&
+        data.Paragraphs.Single() == "潮声𠮷", "DOCX 往返保留卷章和正文，书名不变成伪章节");
+}
+using (var sample = new MemoryStream())
+{
+    using (var zip = new ZipArchive(sample, ZipArchiveMode.Create, true))
+    {
+        void AddXml(string name, string xml)
+        {
+            using var writer = new StreamWriter(zip.CreateEntry("word/" + name + ".xml").Open());
+            writer.Write(xml);
+        }
+        AddXml("styles", """
+            <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+              <w:style w:type="paragraph" w:styleId="1"><w:name w:val="heading 1"/></w:style>
+              <w:style w:type="paragraph" w:styleId="2"><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style>
+              <w:style w:type="paragraph" w:styleId="custom"><w:basedOn w:val="2"/></w:style>
+              <w:style w:type="paragraph" w:styleId="loop"><w:basedOn w:val="loop"/></w:style>
+            </w:styles>
+            """);
+        AddXml("document", """
+            <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+              <w:p><w:pPr><w:pStyle w:val="1"/></w:pPr><w:r><w:t>第一章</w:t></w:r></w:p>
+              <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:outlineLvl w:val="9"/></w:pPr><w:r><w:t>普通正文</w:t></w:r></w:p>
+              <w:p><w:pPr><w:pStyle w:val="custom"/></w:pPr><w:r><w:t>第二章</w:t></w:r></w:p>
+              <w:p><w:pPr><w:pStyle w:val="loop"/></w:pPr><w:r><w:t>末段</w:t></w:r></w:p>
+            </w:body></w:document>
+            """);
+    }
+    var data = sample.ToArray();
+    var styled = ManuscriptImport.Parse(data, "数字样式.docx");
+    Check(styled.Chapters.Select(c => c.Title).SequenceEqual(["第一章", "第二章"]), "Word 数字样式名和继承的大纲级别可分章");
+    Check(styled.Chapters[0].Paragraphs.SequenceEqual(["普通正文"]) && styled.Chapters[1].Paragraphs.SequenceEqual(["末段"]),
+        "段落直接指定的正文级别优先，循环样式不误分章");
+    Check(ManuscriptImport.Parse(data, "单章.docx", split: false).Chapters.Single().Paragraphs.Length == 4, "关闭样式分章时保留每段文字");
+}
+var md = ManuscriptImport.Parse(Encoding.UTF8.GetBytes("前言\n# 风\n  海\n~~~\n## 代码\n~~~\n## 雨\n末句"), "book.MD");
+Check(md.Chapters.Length == 3 && md.Chapters[1].Paragraphs.SequenceEqual(["  海", "~~~", "## 代码", "~~~"]) &&
+    md.Chapters[2].Title == "雨", "Markdown 分章保留缩进与代码块");
+Check(ManuscriptImport.Parse("# 风\n## 雨"u8.ToArray(), "x.md", split:false).Chapters.Single().Paragraphs[0] == "# 风", "关闭分章保留标记");
+foreach (var invalid in new[] { "test.docx", "test.pdf" })
+{
+    try { ManuscriptImport.Parse("not a document"u8.ToArray(), invalid); throw new Exception("错误文档未拒绝"); }
+    catch (InvalidDataException) { checks++; }
+}
+
 var textPlan = Require(catalog.Prepare(book, new("everleaf.txt")));
 foreach (var loss in new[] { ExportLossKind.OutlineMetadata, ExportLossKind.ParagraphLayout,
     ExportLossKind.CharacterFormatting, ExportLossKind.RubyReading, ExportLossKind.Comments, ExportLossKind.AuthorNotes })
@@ -70,6 +131,8 @@ foreach (var style in StylePack.Presets)
     using var output = new NonSeekableOutput();
     Require(await plan.WriteAsync(output));
     Check(output.CanWrite, "DOCX 适配器支持不可定位输出且不关闭流");
+    var imported = ManuscriptImport.Parse(output.Bytes, "roundtrip.docx");
+    Check(imported.Chapters.Single().Paragraphs.Single() == "甲乙\n丙", "Word 导入保留换行与注音基文，排除私有备注");
     using var bytes = new MemoryStream(output.Bytes);
     using var document = WordprocessingDocument.Open(bytes, false);
     Check(!new OpenXmlValidator().Validate(document).Any(), "DOCX 通过 OpenXML schema 校验");

@@ -111,7 +111,8 @@ internal sealed partial class StudioWindow
             Add("粘贴", Key.V, () => TransferText(Key.V), writable);
             Add("全选", Key.A, editor.SelectAll, editor.Text?.Length > 0);
             menu.Items.Add(new Avalonia.Controls.Separator());
-            Add("添加批注", Key.M, AddNote, writable && editor.Text?.Length > 0 && !editor.SelectedText.Contains('\n'));
+            Add("添加批注", Key.M, AddNote, writable && editor.Text?.Length > 0);
+            AddParagraphRemoval(menu, writable && !selected && Current.Content.Paragraphs.Count > 0);
         };
         AttachSelectionScroll();
     }

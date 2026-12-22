@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using Everleaf.Application;
 using Everleaf.Core.Domain;
 using Everleaf.Core.Services;
+using Everleaf.Core.Storage;
 using Everleaf.Hosting;
 using Everleaf.Storage.Sqlite;
 using Microsoft.Data.Sqlite;
@@ -58,7 +59,8 @@ await Scenario("系列、作品、卷章、章纲与检索通过统一入口完�
 {
     await using var workspace = Require(await EverleafRuntime.OpenAsync(new(Database())));
     Check(workspace.Capabilities == (WorkspaceCapabilities.Library | WorkspaceCapabilities.Search | WorkspaceCapabilities.History |
-        WorkspaceCapabilities.Backups | WorkspaceCapabilities.OpenArchive | WorkspaceCapabilities.BookImport | WorkspaceCapabilities.LibraryTrash), "默认适配器公开完整业务能力");
+        WorkspaceCapabilities.Backups | WorkspaceCapabilities.OpenArchive | WorkspaceCapabilities.BookImport | WorkspaceCapabilities.LibraryTrash |
+        WorkspaceCapabilities.ChapterRecovery | WorkspaceCapabilities.Composition), "默认适配器公开完整业务能力");
     var series = Require(await workspace.CreateSeriesAsync("系列甲"));
     var first = Require(await workspace.CreateBookAsync("作品甲", series.Id)).Editor!;
     var volume = Require(await workspace.CreateVolumeAsync(first.DocumentId, "上卷"));
@@ -77,6 +79,90 @@ await Scenario("系列、作品、卷章、章纲与检索通过统一入口完�
     Require(await workspace.EditBookAsync(first.DocumentId, "作品乙", null));
     Check(Require(await workspace.ReadShelfAsync()).Books.Single() is { Title: "作品乙", SeriesId: null }, "作品编辑和系列归属生效");
     Check(Require(await workspace.ReadProgressAsync(first.DocumentId, DateOnly.FromDateTime(DateTime.Today))).Words > 0, "统计查询可用");
+});
+
+await Scenario("作品资料、批注重定位、拆并、复制、跨卷顺序和事务回滚", async () =>
+{
+    var path = Database();
+    await using var w = Require(await EverleafRuntime.OpenAsync(new(path)));
+    var first = Require(await w.CreateBookAsync("新书")).Editor!;
+    string doc = first.DocumentId, a = first.ChapterId;
+    Require(await w.SetBookDetailsAsync(doc, new("山海", null, "作者", "简介", true, "系列")));
+    var shelf = Require(await w.ReadShelfAsync());
+    Check(shelf.Books.Single() is { Author: "作者", Pinned: true, Title: "山海", Description: "简介" } &&
+        shelf.Books.Single().SeriesId == shelf.Series.Single().Id, "系列及书目属性");
+    Type(w, "岸边𠮷信件\n尾段");
+    Require(w.Edit(Editor(w).Token, new AddComment(0, 1, "初稿")));
+    CommentMark Note() => Editor(w).Content.Paragraphs.SelectMany(p => p.Marks).Select(m => m.Mark).OfType<CommentMark>().Single();
+    var note = Note().Id;
+    Require(w.Edit(Editor(w).Token, new EditComment(4, 5, note, "修订", true)));
+    Require(w.UpdateMetadata(Editor(w).Token, new("上", "甲", ["一"])));
+    async Task<CompositionResult> Apply(ChapterChange c) => Require(await w.ArrangeAsync(Editor(w).Token, c));
+    Error(await w.ArrangeAsync(Editor(w).Token, new SplitChapter(3, "错")), WorkspaceErrorCode.Validation);
+    var token = Editor(w).Token;
+    var b = (await Apply(new SplitChapter(2, "下"))).Opened.Chapter.ChapterId;
+    Check(Editor(w).View.Text == "𠮷信件\n尾段" && Note().Id == note && Note().Text == "修订", "按光标拆分，锚点随正文移动");
+    Check(!w.Edit(token, new ReplaceText(0, 0, "过期")).IsSuccess, "原会话不能覆盖");
+    Require(w.UpdateMetadata(Editor(w).Token, new("下", "乙", ["二"])));
+    var v = Require(await w.CreateVolumeAsync(doc, "卷一"));
+    await Apply(new MoveChapters([a,b], v.Id));
+    await Apply(new MoveChapters([b], v.Id, a));
+    Check(Require(await w.ReadOutlineAsync(doc)).Entries.First(e => e.Kind == BlockKind.Chapter).Id == b, "调整同卷顺序");
+    Check(!(await w.ArrangeAsync(Editor(w).Token, new MoveChapters([b, "missing"], null))).IsSuccess, "无效批量移动失败");
+    Check(Require(await w.ReadOutlineAsync(doc)).Entries.Single(e => e.Id == b).VolumeId == v.Id, "已移动的首项一起回滚");
+    await Apply(new MoveChapters([b], v.Id));
+    Require(await w.OpenChapterAsync(doc, a));
+    var merge = await Apply(new MergeNextChapter(b));
+    Check(Editor(w).View.Text == "岸边\n𠮷信件\n尾段" && Note().Id == merge.CommentIds[note] &&
+        Editor(w).Metadata.Summary == "甲\n乙" && Editor(w).Metadata.Beats.SequenceEqual(["一","二"]), "合并正文、批注和章纲");
+    var old = Require(await w.ReadVersionsAsync(doc)).First();
+    Check(Require(await w.ReadVersionAsync(doc, old.Id)).Blocks.Any(x => x.Id == b && x.Body.Plain == "下"), "保留合并前版本");
+    Require(await w.RestoreLibraryItemAsync(Require(await w.ReadLibraryTrashAsync()).Single()));
+    Require(await w.OpenChapterAsync(doc, b));
+    Check(Note().Id == note && Editor(w).View.Text == "𠮷信件\n尾段", "合并后回收站中是完整旧章");
+    var copy = await Apply(new DuplicateChapter("下副本"));
+    Check(Note().Id == copy.CommentIds[note] && Editor(w).Metadata.Summary == "乙", "复制批注独立");
+    await Apply(new ChangeChapterStatus(BlockStatus.Revised));
+    Check(Editor(w).ChapterStatus == BlockStatus.Revised, "待修改状态");
+});
+
+await Scenario("迁移副本核对卷章、版本、字数和附件，原文件不变且拒绝未来库", async () =>
+{
+    var path = Database();
+    var parent = Path.GetDirectoryName(path)!;
+    string doc;
+    await using (var old = Require(await EverleafRuntime.OpenAsync(new(path))))
+    {
+        doc = Require(await old.ImportBookAsync("旧书", [new ImportedChapter("旧章", ["一行", "二行"]) { Volume = "第一卷" }]));
+        Require(await old.CreateNamedVersionAsync(doc, "旧版本"));
+        try { using var bad = WinUiMigration.Inspect(path); throw new Exception("不应允许使用中的数据库"); }
+        catch (IOException) { assertions++; }
+    }
+    var attachment = Directory.CreateDirectory(Path.Combine(parent, "attachments"));
+    File.WriteAllText(Path.Combine(attachment.FullName, "sample.txt"), "附件");
+    var original = SHA256.HashData(File.ReadAllBytes(path));
+    using var plan = WinUiMigration.Inspect(path);
+    Check(plan.Shelf.Books.Single().Words == 4 && plan.AttachmentCount == 1, "迁移前核对");
+    foreach (var unsafeParent in new[] { parent, attachment.FullName })
+    {
+        try { plan.SaveCopy(unsafeParent); throw new Exception("迁移副本不能写入旧库或其附件"); }
+        catch (IOException) { Check(!Directory.EnumerateDirectories(unsafeParent, "*everleaf*", SearchOption.TopDirectoryOnly).Any(), "拒绝时不创建临时目录"); }
+    }
+    var dir = plan.SaveCopy(Path.GetDirectoryName(parent)!);
+    await using (var copy = Require(await EverleafRuntime.OpenAsync(new(Path.Combine(dir, "data.db")))))
+    {
+        var outline = Require(await copy.ReadOutlineAsync(doc));
+        var c = outline.Entries.Single(e => e.Kind == BlockKind.Chapter);
+        Check(c.VolumeId == outline.Entries.Single(e => e.Kind == BlockKind.Volume).Id, "卷章关系未变");
+        Check(Require(await copy.ReadVersionsAsync(doc)).Single().Label == "旧版本", "版本迁移");
+        Check(Require(await copy.OpenChapterAsync(doc, c.Id)).Editor!.View.Text == "一行\n二行", "正文迁移");
+        Type(copy, "新内容");
+    }
+    Check(File.ReadAllText(Path.Combine(dir, "attachments", "sample.txt")) == "附件" &&
+        original.SequenceEqual(SHA256.HashData(File.ReadAllBytes(path))), "修改副本不影响原库");
+    Sql(path, "UPDATE meta SET value='100' WHERE key='schema_version'");
+    try { using var bad = WinUiMigration.Inspect(path); throw new Exception("不应迁移未来库"); }
+    catch (NotSupportedException) { assertions++; }
 });
 
 await Scenario("TXT 预览识别编码、标题、缩进与不同换行，拒绝空白和非文本", () =>
@@ -252,6 +338,29 @@ await Scenario("命名版本、差异、标记完成及收工里程碑不会破�
     Require(await workspace.FlushAsync());
 });
 
+await Scenario("历史版本恢复为独立章节，保留旧批注、章纲和当前稿", async () =>
+{
+    await using var ws = Require(await EverleafRuntime.OpenAsync(new(Database())));
+    var first = Require(await ws.CreateBookAsync("时间线")).Editor!;
+    Type(ws, "旧正文");
+    Require(ws.Edit(Editor(ws).Token, new AddComment(0, 2, "引文批注")));
+    Require(ws.UpdateMetadata(Editor(ws).Token, new("原章", "旧摘要", ["旧情节"])));
+    var v = Require(await ws.CreateNamedVersionAsync(first.DocumentId, "旧稿"));
+    Type(ws, "新增");
+    var live = Editor(ws);
+    Error(await ws.CopyVersionChapterAsync(first.Token, v.Id, "旧快照"), WorkspaceErrorCode.StaleGeneration);
+    var copy = Require(await ws.CopyVersionChapterAsync(live.Token, v.Id, "复原稿"));
+    Check(Editor(ws).Content.Text == "旧正文新增" && Editor(ws).Token == live.Token, "恢复操作不覆盖当前会话");
+    var restored = Require(await ws.OpenChapterAsync(first.DocumentId, copy.ChapterId)).Editor!;
+    Check(restored.Metadata.Title == "复原稿" && restored.Metadata.Summary == "旧摘要" &&
+        restored.Metadata.Beats.Single() == "旧情节" && restored.Content.Text == "旧正文", "按版本恢复章纲和正文");
+    var comment = (CommentMark)restored.Content.Paragraphs.Single().Marks.Single().Mark;
+    Check(copy.CommentIds.Values.Single() == comment.Id && !copy.CommentIds.ContainsKey(comment.Id) && comment.Text == "引文批注", "副本使用独立批注 ID");
+    Error(await ws.CopyVersionChapterAsync(restored.Token, v.Id, "不存在"), WorkspaceErrorCode.NotFound);
+    Check(Require(await ws.ReadShelfAsync()).Books.Single().ChapterCount == 2, "失败没有空章");
+    Check(Require(await ws.OpenChapterAsync(first.DocumentId, first.ChapterId)).Editor!.Content.Text == "旧正文新增", "原稿未改变");
+});
+
 await Scenario("回收站恢复刷新活动会话并作废旧令牌", async () =>
 {
     await using var workspace = Require(await EverleafRuntime.OpenAsync(new(Database())));
@@ -408,6 +517,25 @@ await Scenario("故障恢复要求重新打开时停用旧会话，精简适配�
     Check(lifetime.Disposals == 1, "故障工作区仍可安全关闭并释放租约");
 });
 
+await Scenario("自动备份期间继续写作，随后保存不丢字", async () =>
+{
+    var store = new FaultingStore(new SqliteWorkspaceStore(Database()));
+    await using var ws = new Workspace(store);
+    var first = Require(await ws.CreateBookAsync("边写边备份")).Editor!;
+    Type(ws, "先保存");
+    var job = ws.RunAutomaticBackupsAsync();
+    await store.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    try
+    {
+        Check(!Editor(ws).IsDirty, "压缩前保存已有编辑");
+        Type(ws, "继续写");
+    }
+    finally { store.Resume.SetResult(); }
+    Check(Require(await job).LocalError == null && Editor(ws).IsDirty, "备份完成不会清掉新编辑的待保存状态");
+    Require(await ws.FlushAsync());
+    Check(Require(await ws.OpenChapterAsync(first.DocumentId, first.ChapterId)).Editor!.View.Text == "先保存继续写", "新输入可重开");
+});
+
 await Scenario("启动打不开的损坏数据库可显式恢复，原文件仍保留", async () =>
 {
     var database = Database();
@@ -477,6 +605,13 @@ sealed class FaultingStore(IWorkspaceStore inner) : IWorkspaceStore, IBackupWork
         return Task.FromException<BackupRestore>(new WorkspaceStoreException(new(WorkspaceErrorCode.ReopenRequired, "模拟恢复已提交但无法接管")));
     }
     public Task SetBackupMirrorAsync(string? path, CancellationToken ct) => ((IBackupWorkspaceStore)inner).SetBackupMirrorAsync(path, ct);
-    public Task<BackupState> RunAutomaticBackupsAsync(bool atExit, CancellationToken ct) => ((IBackupWorkspaceStore)inner).RunAutomaticBackupsAsync(atExit, ct);
+    public readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public readonly TaskCompletionSource Resume = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public async Task<BackupState> RunAutomaticBackupsAsync(bool atExit, CancellationToken ct)
+    {
+        Started.SetResult();
+        await Resume.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        return await ((IBackupWorkspaceStore)inner).RunAutomaticBackupsAsync(atExit, ct);
+    }
     public Task<string?> ReadBackupMirrorAsync(CancellationToken ct) => ((IBackupWorkspaceStore)inner).ReadBackupMirrorAsync(ct);
 }

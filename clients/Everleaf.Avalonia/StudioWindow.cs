@@ -20,6 +20,8 @@ internal sealed partial class StudioWindow : Window
     private Workspace core = null!;
     private EditorSnapshot Current => core.Snapshot.Editor!;
     private readonly string prefPath, folder;
+    private bool Migrated => File.Exists(Path.Combine(folder, "everleaf-migrated.txt"));
+    private string ShelfName => Migrated ? "迁移副本" : example ? "示例书架" : "个人书架";
     private readonly bool example;
     private readonly string? capture;
     private Preferences prefs = new();
@@ -79,7 +81,7 @@ internal sealed partial class StudioWindow : Window
         FontFamily = ui; FontSize = 14;
         Width = 1440; Height = 940; MinWidth = 560; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Title = example ? "Everleaf · 青笺  —  示例书架" : "Everleaf · 青笺";
+        Title = Migrated ? "Everleaf · 青笺  —  迁移副本" : example ? "Everleaf · 青笺  —  示例书架" : "Everleaf · 青笺";
         Palette();
         TextOptions.SetTextRenderingMode(surface, TextRenderingMode.Antialias);
         Content = surface;
@@ -116,7 +118,12 @@ internal sealed partial class StudioWindow : Window
         SizeChanged += (_, _) => ResizeStudio();
         Opened += async (_, _) => await Start();
         Closing += ClosingStudio;
-        timer.Tick += async (_, _) => await Autosave();
+        timer.Tick += async (_, _) =>
+        {
+            await Autosave();
+            if (!busy && !closing && !saving && !Composing && !checkingBackup && Environment.TickCount64 >= nextBackup)
+                await ScheduledBackup();
+        };
     }
 
     private static T Ok<T>(WorkspaceResult<T> result) =>
@@ -130,12 +137,27 @@ internal sealed partial class StudioWindow : Window
             Directory.CreateDirectory(folder);
             var path = Path.Combine(folder, "data.db");
             bool fresh = !File.Exists(path);
-            core = Ok(await EverleafRuntime.OpenAsync(new(path)));
+            var opened = await EverleafRuntime.OpenAsync(new(path));
+            if (opened.Error?.Code == WorkspaceErrorCode.Busy && capture == null && await RequestActivation())
+            { busy = false; Close(); return; }
+            string? retained = null;
+            if (opened.Error is { Code: WorkspaceErrorCode.InvalidData } error && capture == null)
+            {
+                var recovery = await RescueLibrary(path, error.Diagnostic);
+                if (recovery == null) { busy = false; Close(); return; }
+                core = recovery.Workspace;
+                retained = recovery.RetainedDirectory;
+                prefs.LastBook = null;
+            }
+            else core = Ok(opened);
+            if (capture == null) StartActivation();
             if (example && fresh) await SeedAsync();
             shelf = Ok(await core.ReadShelfAsync());
             if (prefs.LastBook is { } last && shelf.Books.Any(b => b.Id == last)) await OpenBook(last);
             else ShowShelf();
             timer.Start(); busy = false;
+            if (retained != null) Notice("稿库已恢复。原文件保留在 " + retained);
+            _ = ScheduledBackup();
             if (capture != null) await CheckDesktop(capture);
         }
         catch (Exception ex)
@@ -152,11 +174,24 @@ internal sealed partial class StudioWindow : Window
         banner.IsVisible = false;
     }
 
-    private void Notice(string message, Func<Task>? restore = null)
+    private void Notice(string message, Func<Task>? restore = null, string? saveError = null)
     {
         undoDeletion = restore;
         banner.Background = ink;
-        var line = Line(14, Wrap(message, 14, paper, 23));
+        var label = Wrap(message, 14, paper, 23);
+        label.MaxWidth = Math.Clamp(ClientSize.Width - 290, 180, saveError == null ? 495 : 330);
+        var line = Line(10, label);
+        if (saveError != null)
+        {
+            ToolTip.SetTip(label, saveError);
+            var retry = B(T("重试", 14, ink, true), () => Run(async () =>
+            {
+                Ok(await core.FlushAsync()); lastSaved = DateTime.Now; banner.IsVisible = false;
+            }), "重试保存");
+            var export = B(T("另存 TXT", 14, ink, true), EmergencyCopy, "另存 TXT");
+            retry.Background = export.Background = paper;
+            line.Children.Add(retry); line.Children.Add(export);
+        }
         if (restore != null)
         {
             var undo = B(T("撤销", 14, ink, true), UndoDeletion, "撤销删除");
@@ -182,13 +217,23 @@ internal sealed partial class StudioWindow : Window
         if (Composing) { Notice("请先确认或取消当前输入法候选。"); return; }
         typingGroup = default;
         busy = true; editor.IsReadOnly = true;
-        try { await action(); }
-        catch (Exception ex) { Notice(ex.Message); }
+        long before = core.Snapshot.Version;
+        try
+        {
+            await action();
+            // Shelf changes such as deleting the active book can leave no editor open.
+            if (core.Snapshot.Version != before && !core.Snapshot.RequiresReopen) pendingBackup = true;
+        }
+        catch (Exception ex)
+        {
+            if (core.Snapshot.Editor?.SaveState == SessionSaveState.Failed) SaveFailure(ex.Message);
+            else Notice(ex.Message);
+        }
         finally
         {
             busy = false;
             editor.IsReadOnly = core.Snapshot.Editor?.IsReadOnly != false;
-            if (!showingShelf) Metrics();
+            if (!showingShelf && core.Snapshot.Editor != null) Metrics();
         }
     }
 
@@ -199,7 +244,8 @@ internal sealed partial class StudioWindow : Window
         try
         {
             var result = await core.SaveIfDueAsync();
-            if (!result.IsSuccess) Notice("保存失败，稿件保留在窗口中。Ctrl+S 重试。" + result.Error!.Diagnostic);
+            if (!result.IsSuccess) SaveFailure(result.Error!.Diagnostic);
+            else if (core.Snapshot.Editor?.IsDirty == false) lastSaved = DateTime.Now;
             if (!showingShelf) Metrics();
         }
         finally { saving = false; }
@@ -215,11 +261,20 @@ internal sealed partial class StudioWindow : Window
         {
             RememberPosition();
             prefs.Save(prefPath);
+            if (!core.Snapshot.RequiresReopen && !core.Snapshot.StoreInfo.IsReadOnly && prefs.BackupMinutes != 0)
+            {
+                var status = Ok(await core.RunAutomaticBackupsAsync(atExit: true, dailyRetentionDays: DailyDays));
+                if (status.LocalError != null && !await ConfirmAction(this, "退出备份未完成",
+                    "稿件已保存到当前稿库，但未能生成新的备份。\n" + status.LocalError, "仍然退出"))
+                {
+                    closing = false; editor.IsReadOnly = Current?.IsReadOnly != false; return;
+                }
+            }
             Ok(await core.TryCloseAsync());
             timer.Stop(); closed = true;
             Dispatcher.UIThread.Post(Close);
         }
-        catch (Exception ex) { closing = false; editor.IsReadOnly = Current?.IsReadOnly != false; Notice("关闭前保存失败，稿件已保留在窗口中。" + ex.Message); }
+        catch (Exception ex) { closing = false; editor.IsReadOnly = Current?.IsReadOnly != false; SaveFailure(ex.Message); }
     }
 
     private void RememberPosition()
@@ -259,6 +314,7 @@ internal sealed partial class StudioWindow : Window
         DismissDeletion();
         shell.IsVisible = true; banner.IsVisible = false;
         displayedChapter = target.Id;
+        lastSaved = null;
         var position = prefs.Positions.GetValueOrDefault(target.Id);
         var caret = Math.Clamp(position?.Caret ?? 0, 0, opened.View.Text.Length);
         if (caret > 0 && caret < opened.View.Text.Length && char.IsLowSurrogate(opened.View.Text[caret])) caret--;
@@ -301,7 +357,7 @@ internal sealed partial class StudioWindow : Window
         int n = Words();
         UpdateWordLabel(n);
         timeLabel.Text = $"约 {Math.Max(1, (n + 349) / 350)} 分钟";
-        saved.Text = Current.IsReadOnly ? "只读" : Current.SaveState switch { SessionSaveState.Failed => "保存失败 · Ctrl+S 重试", SessionSaveState.Pending => "待保存", SessionSaveState.Saving => "正在保存…", _ => "已保存" };
+        saved.Text = Current.IsReadOnly ? "只读" : Current.SaveState switch { SessionSaveState.Failed => "保存失败 · Ctrl+S 重试", SessionSaveState.Pending => "待保存", SessionSaveState.Saving => "正在保存…", _ => lastSaved is { } t && ClientSize.Width >= 850 ? $"已保存 {t:HH:mm:ss}" : "已保存" };
         long total = Math.Max(0, today + n - baseCount);
         daily.Text = total.ToString("N0");
         double rate = total / (double)Math.Max(1, prefs.Goal);

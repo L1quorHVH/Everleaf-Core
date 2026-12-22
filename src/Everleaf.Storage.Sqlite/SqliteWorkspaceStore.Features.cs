@@ -7,6 +7,10 @@ namespace Everleaf.Storage.Sqlite;
 
 public sealed partial class SqliteWorkspaceStore
 {
+    public Task<CompositionResult> ArrangeAsync(OpenChapter chapter, long revision, ChapterChange change, CancellationToken ct) =>
+        WriteAsync(() => { RequireChapterWritable(chapter); return _service.Arrange(chapter, revision, change); }, ct);
+    public Task SetBookDetailsAsync(string doc, BookDetails details, CancellationToken ct) =>
+        WriteAsync(() => { _service.SetBookDetails(doc, details); return true; }, ct);
     public Task<SeriesEntry> CreateSeriesAsync(string name, CancellationToken ct) =>
         WriteAsync(() => _service.CreateSeries(name), ct);
     public Task EditBookAsync(string documentId, string title, string? seriesId, CancellationToken ct) =>
@@ -28,6 +32,8 @@ public sealed partial class SqliteWorkspaceStore
         WriteAsync(() => _service.CreateNamedVersion(documentId, label, note), ct);
     public Task<ImmutableArray<ManuscriptVersion>> ReadVersionsAsync(string documentId, int offset, int limit, CancellationToken ct) =>
         RunAsync(() => _service.ReadVersions(documentId, offset, limit), ct);
+    public Task<RestoredChapter> CopyVersionChapterAsync(string documentId, string chapterId, string versionId, string title, CancellationToken ct) =>
+        WriteAsync(() => _service.CopyVersionChapter(documentId, chapterId, versionId, title), ct);
     public Task<HistoricalManuscript> ReadVersionAsync(string documentId, string versionId, CancellationToken ct) =>
         RunAsync(() => _service.ReadVersionContent(documentId, versionId), ct);
     public Task<ImmutableArray<BlockSnapshot>> ReadCurrentAsync(string documentId, CancellationToken ct) =>
@@ -75,9 +81,10 @@ public sealed partial class SqliteWorkspaceStore
     public Task SetBackupMirrorAsync(string? directory, CancellationToken ct) =>
         WriteAsync(() => { _backups.SetMirror(directory); return true; }, ct);
     public Task<string?> ReadBackupMirrorAsync(CancellationToken ct) => RunAsync(_backups.ReadMirrorDirectory, ct);
-    public Task<BackupState> RunAutomaticBackupsAsync(bool atExit, CancellationToken ct) => WriteAsync(() =>
+    public Task<BackupState> RunAutomaticBackupsAsync(bool atExit, CancellationToken ct) => RunAutomaticBackupsAsync(atExit, 30, ct);
+    public Task<BackupState> RunAutomaticBackupsAsync(bool atExit, int dailyRetentionDays, CancellationToken ct) => WriteAsync(() =>
     {
-        var status = _backups.Run(_service, atExit);
+        var status = _backups.Run(_service, DateTimeOffset.Now, atExit, dailyRetentionDays);
         return new BackupState(status.MirrorDirectory, status.LastMirror, status.WaitingForMirror, status.MirrorOverdue,
             status.LocalError, status.MirrorError, status.SettingsError);
     }, ct);

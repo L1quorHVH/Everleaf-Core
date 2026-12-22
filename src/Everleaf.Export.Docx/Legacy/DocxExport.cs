@@ -17,7 +17,11 @@ public static class DocxExport
         var body = new Body();
         main.Document = new Document(body);
         main.AddNewPart<DocumentSettingsPart>().Settings = new Settings(new Compatibility(new DoNotExpandShiftReturn()));
-        body.Append(ParagraphFor(BlockKind.Document, BlockBody.FromText(book.Title), new(), pack, false));
+        var title = ParagraphFor(BlockKind.Document, BlockBody.FromText(book.Title), new(), pack, false);
+        // Identify our cover paragraph so an importer can distinguish it from an author's preface.
+        title.InsertAfter(new BookmarkStart { Name = "EverleafBookTitle", Id = "0" }, title.ParagraphProperties);
+        title.Append(new BookmarkEnd { Id = "0" });
+        body.Append(title);
 
         var seenChapter = false;
         var hasBody = false;

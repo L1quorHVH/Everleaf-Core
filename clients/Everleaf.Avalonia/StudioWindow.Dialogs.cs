@@ -57,6 +57,7 @@ internal sealed partial class StudioWindow
     private void Update(ChapterMetadata meta)
     {
         Ok(core.UpdateMetadata(Current.Token, meta));
+        pendingBackup = true;
         DismissDeletion();
         ChapterTitle(); Navigation(); Details();
     }
@@ -67,17 +68,29 @@ internal sealed partial class StudioWindow
     private void EditBeat(int i) => Run(async () =>
     {
         var beats = Current.Metadata.Beats;
-        if (await Ask(i < 0 ? "添加情节点" : "编辑情节点", i < 0 ? "" : beats[i], true) is { } v)
-            Update(Current.Metadata with { Beats = i < 0 ? beats.Add(v) : beats.SetItem(i, v) });
+        if (await Ask(i < 0 ? "添加情节点" : "编辑情节点", i < 0 ? "" : beats[i], true) is not { } v) return;
+        var links = Enumerable.Range(0, beats.Length).Select(BeatAt).ToList();
+        if (i < 0) links.Add(new(false, null));
+        SetBeats(i < 0 ? beats.Add(v) : beats.SetItem(i, v), links);
     });
+    private void SetBeats(System.Collections.Immutable.ImmutableArray<string> beats, IReadOnlyList<BeatLink> links)
+    {
+        var keys = Enumerable.Range(0, Current.Metadata.Beats.Length).Select(BeatKey).ToArray();
+        Update(Current.Metadata with { Beats = beats });
+        foreach (var key in keys) prefs.BeatLinks.Remove(key);
+        for (int i = 0; i < beats.Length; i++)
+            if (links[i].Done || links[i].Paragraph != null) prefs.BeatLinks[BeatKey(i)] = links[i];
+        Details();
+    }
     private void DeleteBeat(int index) => Run(() =>
     {
         var original = Current.Metadata.Beats;
-        Update(Current.Metadata with { Beats = original.RemoveAt(index) });
+        var links = Enumerable.Range(0, original.Length).Select(BeatAt).ToArray();
+        SetBeats(original.RemoveAt(index), links.Where((_, i) => i != index).ToArray());
         var token = Current.Token;
         Notice("已删除情节点", () =>
         {
-            if (Current.Token == token) Update(Current.Metadata with { Beats = original });
+            if (Current.Token == token) SetBeats(original, links);
             return Task.CompletedTask;
         });
         return Task.CompletedTask;
@@ -122,15 +135,7 @@ internal sealed partial class StudioWindow
         Ok(await core.CreateNamedVersionAsync(book.Id, name));
         versions = Ok(await core.ReadVersionsAsync(book.Id)); Panel(2);
     });
-    private void ReadVersion(ManuscriptVersion v) => Run(async () =>
-    {
-        var history = Ok(await core.ReadVersionAsync(book.Id, v.Id));
-        var blocks = history.Blocks.Where(x => x.ParentId == Current.ChapterId && x.Kind.IsWritingBlock()).OrderBy(x => x.Order, StringComparer.Ordinal);
-        var text = string.Join("\n\n", blocks.Select(x => x.Body.Plain));
-        var d = Dialog("只读 · " + v.Label, 690, 580);
-        d.Content = Box(Scroll(Wrap(text.Length == 0 ? "此版本未包含本章正文。" : text, 18, ink, 36)), pad: new(35));
-        await d.ShowDialog(this);
-    });
+    private void ReadVersion(ManuscriptVersion v) => Run(() => CompareChapter(v));
     private void Search() => Run(async () =>
     {
         var d = Dialog("搜索全书", 560, 500);
@@ -199,7 +204,8 @@ internal sealed partial class StudioWindow
         var fly = new Flyout { Placement = PlacementMode.BottomEdgeAlignedRight };
         Button Item(string glyph, string text, Action action) => B(Line(10, Glyph(glyph), T(text)), () => { fly.Hide(); action(); }, stretch: true);
         fly.Content = Stack(3, Item("history", "保存作品版本", NewVersion),
-            Item("note", "添加批注", AddNote), Item("export", "导出本章 TXT", Export));
+            Item("note", "添加批注", AddNote), Item("book", "全书批注与大纲", BookReview),
+            Item("export", "导出作品…", ExportBook), Item("export", "导出本章 TXT", Export));
         fly.ShowAt(header);
     }
     private void Export() => Run(async () =>
@@ -213,9 +219,11 @@ internal sealed partial class StudioWindow
         });
         if (file == null) return;
         var path = file.TryGetLocalPath() ?? throw new IOException("请选择本地文件。");
-        var temp = Path.Combine(Path.GetDirectoryName(path)!, ".everleaf-" + Guid.NewGuid().ToString("N") + ".tmp");
-        try { await File.WriteAllTextAsync(temp, Current.Content.ExportText); File.Move(temp, path, true); }
-        finally { File.Delete(temp); }
+        await WriteExportFile(path, ".txt", async stream =>
+        {
+            await using var output = new StreamWriter(stream, leaveOpen: true);
+            await output.WriteAsync(Current.Content.ExportText);
+        });
         Notice("已导出本章。");
     });
 }

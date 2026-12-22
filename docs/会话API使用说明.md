@@ -69,13 +69,21 @@ SQLite 适配器已拆入 `Everleaf.Storage.Sqlite`，自定义存储仍通过 `
 
 每个 Workspace 同时管理一个可写章节。默认运行时通过 session.lock 独占整个数据目录，与旧 WinUI 的锁约定兼容；直接构造 Workspace 的调用方须自行管理目录所有权。原生外部 SQLite 程序不参与目录约定，写入仍由修订号及恢复维护检查保护，不视为协作支持。
 
-领域层与应用层已不再传递引用 SQLite、压缩和 OpenXML。通用导入、动态插件发现、完整格式迁移链和跨语言 Host 尚未实现。Linux 核心已实测通过，Avalonia 输入适配及 macOS 行为仍未验证。
+领域层与应用层已不再传递引用 SQLite、压缩和 OpenXML。通用导入、动态插件发现、完整格式迁移链和跨语言 Host 尚未实现。从 0.1.2 起，桌面客户端仅维护 Windows x64 和 Ubuntu x64。
 
 ## 完整业务和恢复
 
-除上表的基本会话操作外，Workspace 还提供 CreateSeries、EditBook、CreateVolume、EditOutline、Search、ReadProgress、CreateNamedVersion、ReadVersions、ReadVersion、CompareVersion、CreateMilestone、MarkChapterDone、ReadTrash、RestoreBlock、CreateBackup、RestoreBackup、SetBackupMirror、ReadBackupMirror、RunAutomaticBackups 和 ExportOpenArchive 的异步入口。
+除上表的基本会话操作外，Workspace 还提供 CreateSeries、EditBook、CreateVolume、EditOutline、Search、ReadProgress、CreateNamedVersion、ReadVersions、ReadVersion、CompareVersion、CopyVersionChapter、CreateMilestone、MarkChapterDone、ReadTrash、RestoreBlock、CreateBackup、RestoreBackup、SetBackupMirror、ReadBackupMirror、RunAutomaticBackups 和 ExportOpenArchive 的异步入口。
 
 检索、建立版本、比较当前稿、读取回收站、备份和恢复前会提交当前正文与章纲；统计和版本列表等纯读取不强制保存。目录直接编辑当前章时同步会话修订号和标题；标记完成保留正文撤销栈。取回活动章段落后重建会话，旧令牌作废。
+
+作品资料和卷章整理由 `ICompositionStore` 提供，能力标志为 `WorkspaceCapabilities.Composition`。`SetBookDetailsAsync` 在同一事务保存书名、系列及扩展资料。`ArrangeAsync` 接受当前令牌与 `MoveChapters`、`DuplicateChapter`、`SplitChapter`、`MergeNextChapter` 或 `ChangeChapterStatus`。先提交活动稿，再校验修订号，成功后用新会话接管并返回批注 ID 映射。此时旧令牌失效。移动顺序由调用方给出，插入点由目标卷和可选的下一章 ID 确定。拆并事务含操作前版本。
+
+`ManuscriptImport.Parse` 将 TXT、Markdown、DOCX 转换为可预览的导入计划。`ImportedChapter.Volume` 与 `StartsVolume` 可以区分同名的不同卷。整书快照通过 `BookSelection.SelectChapters` 投影为选章快照再交给 `ExportCatalog`。模板仅修改输出投影。旧 WinUI 格式 2 可用 `WinUiMigration.Inspect` 创建临时预览，确认后 `SaveCopy` 写入全新目录，调用方需要释放预览对象。
+
+单章恢复由可选的 `IChapterRecoveryStore` 提供。先检查 `workspace.Capabilities.HasFlag(WorkspaceCapabilities.ChapterRecovery)`。调用 `CopyVersionChapterAsync(token, versionId, title)` 时，核心验证当前会话令牌并保存当前稿。SQLite 适配器在同一事务中把所选版本的本章复制到当前卷末尾，返回新章 ID 和批注新旧 ID 映射。原章和会话保持可用，客户端可显式打开副本。仅实现历史读取的适配器可以不实现该接口。
+
+`RunAutomaticBackupsAsync` 先提交待保存内容，再执行备份。压缩时允许继续编辑，后续输入需在下一次保存和备份时写入。调用方管理定时器，默认日快照保留 30 天，可用具名参数 `dailyRetentionDays` 在 1 至 365 天内调整。默认调用检查当天备份和镜像，传入 `atExit: true` 强制生成新快照。退出时应先停止接收输入，检查返回的本机、镜像和设置错误，再调用 `TryCloseAsync`。
 
 RestoreBackup 成功后清空当前会话，界面应重新显示书架或打开备份中的章节。输入包损坏时保留原会话；已提交恢复但无法接管，或存在未回滚的恢复记录时返回 ReopenRequired，快照 RequiresReopen=true，停止读写旧会话，仅允许安全关闭。
 

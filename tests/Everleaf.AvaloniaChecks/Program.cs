@@ -46,6 +46,10 @@ public static class Checks
             await Task.Delay(150);
             window.UpdateLayout();
             var text = editor.GetVisualDescendants().OfType<TextPresenter>().Single();
+            var duplicate = new StudioWindow(["--demo"], directory.FullName);
+            duplicate.Show();
+            for (int i = 0; i < 120 && duplicate.IsVisible; i++) await Task.Delay(30);
+            Require(!duplicate.IsVisible && window.IsVisible, "重复启动回到已有窗口");
             var initial = editor.Text!;
             Button[] Buttons(string label) => window.GetVisualDescendants().OfType<Button>()
                 .Where(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == label).ToArray();
@@ -237,7 +241,7 @@ public static class Checks
             await Drag(31, 17);
             await Drag(3, 34);
             Require(editor.Text == initial, "拖选不应更改正文");
-            Require(Buttons("添加批注 · Ctrl+M").Length == 0, "跨段选区不显示单段批注按钮");
+            Require(Buttons("添加批注 · Ctrl+M").Length == 1, "跨段选区可添加批注");
             await Drag(3, 9);
             window.KeyTextInput("替换");
             Require(editor.Text == initial[..3] + "替换" + initial[9..], "输入替换选中文字");
@@ -327,6 +331,26 @@ public static class Checks
                     d.GetVisualDescendants().OfType<TextBox>().Single().Text = value;
                     await DialogClick(d, "确定");
                 }
+                async Task DragBefore(string source, string target)
+                {
+                    var from = Buttons(source).Single(b => b.ContextMenu != null);
+                    var to = Buttons(target).Single(b => b.ContextMenu != null);
+                    var handle = ((Grid)from.Content!).Children[0];
+                    var point = handle.TranslatePoint(new Point(handle.Bounds.Width / 2, handle.Bounds.Height / 2), window)!.Value;
+                    var end = to.TranslatePoint(new Point(50, to.Bounds.Height / 2), window)!.Value;
+                    window.MouseMove(point);
+                    window.MouseDown(point, MouseButton.Left);
+                    window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+                    window.MouseUp(end, MouseButton.Left);
+                    await WaitFor(() =>
+                    {
+                        var one = Buttons(source).SingleOrDefault(b => b.ContextMenu != null);
+                        var two = Buttons(target).SingleOrDefault(b => b.ContextMenu != null);
+                        return one != null && two != null && one != from && one.Bounds.Y < two.Bounds.Y;
+                    }, "拖动章序 " + source + " 到 " + target + " 前");
+                }
+                await DragBefore("第二章 信", "第一章 风起");
+                await DragBefore("第一章 风起", "第二章 信");
                 Require(Buttons("删除章节").Length == 0, "无常驻删除按钮");
                 await Fill("第二章 信", "添加摘要", "右键摘要");
                 await Fill("第二章 信", "添加情节点", "右键情节点");
@@ -348,13 +372,20 @@ public static class Checks
                 Require(window.GetVisualDescendants().OfType<TextBox>().Any(t => t.Text == "潮声"), "自动切到下一章");
                 await Click(Buttons("打开书架").Single());
                 await WaitFor(() => Buttons("回收站").Length == 1, "书架入口");
+                int AutoCopies() => Directory.GetFiles(Path.Combine(directory.FullName, "backups"), "Everleaf-auto-*.zip").Length;
+                await window.ScheduledBackup();
+                var copiesBeforeDeletion = AutoCopies();
                 var remove = Buttons("删除作品").Single(b => ToolTip.GetTip(b)?.ToString() == "删除作品 · 新作品");
                 remove.BringIntoView();
                 await Task.Delay(180);
                 await DialogClick(await OpenDialog(remove), "移入回收站");
                 await WaitFor(() => Buttons("新作品").Length == 0 && !Visible("返回写作"), "删除最近作品后无残留入口");
+                await window.ScheduledBackup();
+                Require(AutoCopies() == copiesBeforeDeletion + 1, "删除当前作品后没有打开章节也要定时备份");
                 await DialogClick(await OpenDialog(Buttons("回收站").Single()), "恢复");
                 await WaitFor(() => Buttons("新作品").Length == 1, "恢复作品");
+                await window.ScheduledBackup();
+                Require(AutoCopies() == copiesBeforeDeletion + 2, "仅在书架恢复作品后也要定时备份");
                 await DialogClick(await OpenDialog(Buttons("回收站").Single()), "恢复");
                 await WaitFor(() => Visible("章节已恢复"), "恢复其中章节");
                 var tile = Buttons("新作品").Single();
@@ -368,7 +399,32 @@ public static class Checks
                 shelfWindow.Close();
                 for (int i = 0; i < 100 && shelfWindow.IsVisible; ++i) await Task.Delay(25);
             }
-            Console.WriteLine("PASS settings, TXT preview and import, typing groups, IME preedit, clipboard menu, selection count, edge scroll, drag, replace, undo, delete beats and comments, reopen, delete and restore books/chapters, outline menus, volume undo, stable titles");
+            Require(!window.IsVisible, "关闭时备份完成");
+            var backups = Path.Combine(directory.FullName, "backups");
+            var latest = new DirectoryInfo(backups).GetFiles("Everleaf-auto-*.zip").OrderByDescending(f => f.Name).First();
+            Require(Directory.GetFiles(backups, "Everleaf-auto-*.zip").Length >= 3, "启动和两次退出均产生独立备份");
+            var rescue = directory.CreateSubdirectory("rescue");
+            var source = rescue.CreateSubdirectory("backups");
+            File.Copy(latest.FullName, Path.Combine(source.FullName, latest.Name));
+            File.WriteAllText(Path.Combine(rescue.FullName, "data.db"), "损坏的测试库");
+            window = new StudioWindow([], rescue.FullName);
+            window.Show();
+            async Task<Window> RecoveryDialog(string title)
+            {
+                for (int i = 0; i < 100; i++)
+                {
+                    if (window.OwnedWindows.OfType<Window>().FirstOrDefault(w => w.Title == title) is { } d) return d;
+                    await Task.Delay(40);
+                }
+                throw new Exception("缺少恢复窗口 " + title);
+            }
+            await DialogClick(await RecoveryDialog("稿库无法打开"), "选择备份");
+            await DialogClick(await RecoveryDialog("恢复书架"), "选择");
+            await DialogClick(await RecoveryDialog("确认恢复整个个人书架"), "确认恢复");
+            for (int i = 0; i < 100 && Buttons("新作品").Length == 0; i++) await Task.Delay(40);
+            Require(Buttons("新作品").Length == 1 && File.ReadAllText(Path.Combine(rescue.GetDirectories("before-restore-*").Single().FullName, "data.db")) == "损坏的测试库",
+                "恢复退出备份并保留损坏原件");
+            Console.WriteLine("PASS automatic backup, startup rescue, settings, TXT preview and import, typing groups, IME preedit, clipboard menu, selection count, edge scroll, drag, replace, undo, delete beats and comments, reopen, delete and restore books/chapters, outline menus, volume undo, stable titles");
             return true;
         }
         finally

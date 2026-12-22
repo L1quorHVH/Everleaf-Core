@@ -34,12 +34,15 @@ internal sealed partial class ManuscriptStore
         return Execute(connection, tx, "UPDATE docs SET deleted_at=$ts,updated_at=$ts WHERE id=$doc", ("$ts", now), ("$doc", doc));
     });
 
-    internal ImmutableArray<string> DeleteOutline(string doc, string id, BlockKind kind, long sequence) => Write((connection, tx) =>
+    internal ImmutableArray<string> DeleteOutline(string doc, string id, BlockKind kind, long sequence) =>
+        Write((connection, tx) => DeleteOutline(connection, tx, doc, id, kind, sequence));
+
+    private ImmutableArray<string> DeleteOutline(SqliteConnection connection, SqliteTransaction tx, string doc, string id, BlockKind kind, long sequence, long? originalCount = null)
     {
         var root = RequireEditable(connection, tx, doc, id, sequence);
         if (!kind.IsContainer() || kind != root.Kind) throw new ArgumentException("请选择有效的卷或章节。");
         var when = DateTimeOffset.Now;
-        var before = CountBookWords(connection, tx, doc);
+        var before = originalCount ?? CountBookWords(connection, tx, doc);
         // The batch timestamp identifies exactly the live subtree removed by this transaction.
         var last = Convert.ToInt64(Scalar(connection, tx,
             "SELECT COALESCE(MAX(deleted_at),0) FROM blocks WHERE doc_id=$doc", ("$doc", doc)));
@@ -75,7 +78,7 @@ internal sealed partial class ManuscriptStore
             CreateOutlineBlock(connection, tx, doc, root.ParentId, BlockKind.Chapter, "未命名章节", now);
         UpdateDailyProgress(connection, tx, doc, DateOnly.FromDateTime(when.DateTime), before, now);
         return removed.ToImmutable();
-    });
+    }
 
     internal void RestoreLibraryItem(LibraryTrashItem item) => Write((connection, tx) =>
     {

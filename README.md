@@ -1,8 +1,8 @@
 # Everleaf-Core
 
-[桌面项目迭代计划 · Windows 优先](docs/项目迭代计划.md) · [TXT 导入与统一设置](clients/Everleaf.Avalonia/README.md#导入与设置)
+[下载 Everleaf 青笺 v0.3.0 正式版](https://github.com/L1quorHVH/Everleaf-Core/releases/tag/v0.3.0) · [使用演练与样稿](docs/0.3.0集中手测.md) · [桌面项目迭代计划 · Windows 优先](docs/项目迭代计划.md) · [备份与历史恢复](clients/Everleaf.Avalonia/README.md#备份与历史恢复) · [文稿导入与设置](clients/Everleaf.Avalonia/README.md#导入与设置)
 
-本分支提供 [Everleaf · 雾港 Avalonia 桌面预览](clients/Everleaf.Avalonia/README.md)。用 `Everleaf.Avalonia.sln` 打开客户端，或在仓库根目录执行 `dotnet run --project clients/Everleaf.Avalonia -- --demo` 试写示例作品。
+本分支提供 [Everleaf · 青笺 Avalonia 桌面客户端](clients/Everleaf.Avalonia/README.md)。用 `Everleaf.Avalonia.sln` 打开客户端，或在仓库根目录执行 `dotnet run --project clients/Everleaf.Avalonia -- --demo` 试写示例作品。
 
 Everleaf-Core 是青笺的无界面写作核心，负责作品与卷章、结构化正文、编辑规则、持久化、历史、搜索、备份及导出。首个目标客户端是 Avalonia，后续允许 WinUI、Electron 和其他技术栈接入。
 
@@ -10,7 +10,7 @@ Everleaf-Core 是青笺的无界面写作核心，负责作品与卷章、结构
 
 统一入口现已补齐系列与卷章编辑、搜索、统计、历史版本、回收站、开放归档、自动备份和整库恢复。默认运行时持有目录级租约，损坏库可通过 `EverleafRuntime.RecoverAsync` 显式恢复。以原 WinUI 0.1 的实际功能为范围，核心已具备客户端适配条件，详见 [功能核对与接入验收](docs/核心功能核对.md)。
 
-领域层、应用层、SQLite 存储和 DOCX 导出已拆为独立项目。导出器通过统一接口显式注册，支持导出前校验与内容损失报告。现有 schema 2 和正文格式保持不变；公开 API 处于实验阶段。跨语言 Host、完整迁移链和 Avalonia 界面属于后续阶段。
+领域层、应用层、SQLite 存储和 DOCX 导出已拆为独立项目。导出器通过统一接口显式注册，支持导出前校验与内容损失报告。现有 schema 2 和正文格式保持不变；公开 API 处于实验阶段。跨语言 Host 和完整迁移链属于后续阶段。
 
 ## 阅读顺序
 
@@ -45,7 +45,7 @@ third_party/                  排序算法来源、许可和对照夹具
 docs/                         新规划、验证记录和旧文档归档
 ```
 
-无需安装 WinUI、Windows App SDK 或 Avalonia 即可构建核心。已在 Windows x64 和 Ubuntu 22.04 x64 从源码构建并通过检查；macOS 测试暂缓，CI 当前只配置 Windows 与 Linux。
+无需安装 WinUI、Windows App SDK 或 Avalonia 即可构建核心。已在 Windows x64 和 Ubuntu 22.04 x64 从源码构建并通过检查。从 0.1.2 起，桌面客户端只维护 Windows x64 与 Ubuntu x64。
 
 ## 构建和验证
 

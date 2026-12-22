@@ -2,19 +2,20 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>0.1.1-preview.1</Version>
+    <Version>0.3.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Everleaf.Studio</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Everleaf.Export.Docx/Everleaf.Export.Docx.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <ProjectReference Include="../../src/Everleaf.Hosting/Everleaf.Hosting.csproj" />
     <AvaloniaResource Include="../../docs/avalonia/coast.png" Link="Assets/coast.png" />
     <AvaloniaResource Include="Assets/**" />
     <InternalsVisibleTo Include="Everleaf.AvaloniaChecks" />
-    <None Update="Assets/OFL.txt;Assets/NOTICE.txt;打开雾港示例.cmd" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets/OFL.txt;Assets/NOTICE.txt;Assets/Docx-NOTICE.txt;打开雾港示例.cmd" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

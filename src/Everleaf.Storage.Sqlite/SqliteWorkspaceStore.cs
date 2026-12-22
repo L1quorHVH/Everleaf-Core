@@ -7,8 +7,8 @@ using Microsoft.Data.Sqlite;
 namespace Everleaf.Storage.Sqlite;
 
 /// <summary>SQLite 用例适配器。应用层只依赖 IWorkspaceStore，具体驱动留在本程序集。</summary>
-public sealed partial class SqliteWorkspaceStore : IWorkspaceStore, ILibraryWorkspaceStore,
-    ISearchWorkspaceStore, IHistoryWorkspaceStore, IBackupWorkspaceStore, IArchiveWorkspaceStore, IBookImportStore, ILibraryTrashStore
+public sealed partial class SqliteWorkspaceStore : IWorkspaceStore, ICompositionStore, ILibraryWorkspaceStore,
+    ISearchWorkspaceStore, IHistoryWorkspaceStore, IChapterRecoveryStore, IBackupWorkspaceStore, IArchiveWorkspaceStore, IBookImportStore, ILibraryTrashStore
 {
     private readonly string _databasePath;
     private ManuscriptService _service;

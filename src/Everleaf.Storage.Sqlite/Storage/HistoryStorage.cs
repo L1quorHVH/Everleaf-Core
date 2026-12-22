@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using Everleaf.Core.Domain;
+using Everleaf.Application;
 using Microsoft.Data.Sqlite;
 
 namespace Everleaf.Core.Storage;
@@ -100,6 +101,41 @@ internal sealed partial class ManuscriptStore
             version = reader.Read() ? ReadVersionEntry(reader) : throw new KeyNotFoundException("找不到该作品的版本。");
         return new(version, ReadAt(connection, tx, doc, version.Sequence, includeDeleted: false));
     }
+
+    internal RestoredChapter CopyVersionChapter(string doc, string chapter, string version, string title) => Write((connection, tx) =>
+    {
+        RequireDocument(connection, tx, doc);
+        var current = ReadBlock(connection, tx, doc, chapter);
+        if (current.Kind != BlockKind.Chapter || current.DeletedAt != null) throw new StaleBlockException("章节已移除。");
+        var sequence = Scalar(connection, tx, "SELECT seq FROM versions WHERE doc_id=$doc AND id=$id",
+            ("$doc", doc), ("$id", version)) ?? throw new KeyNotFoundException("找不到该作品的版本。");
+        var blocks = ReadAt(connection, tx, doc, (long)sequence, includeDeleted: false);
+        var original = blocks.SingleOrDefault(b => b.Id == chapter && b.Kind == BlockKind.Chapter)
+            ?? throw new KeyNotFoundException("此版本没有当前章节。");
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        title = ValidTitle(title);
+        var copy = CreateOutlineBlock(connection, tx, doc, current.ParentId, BlockKind.Chapter, title, now);
+        EditOutlineEntry(connection, tx, doc, copy.Id, copy.Sequence, title, original.Summary,
+            original.BeatsJson == null ? [] : System.Text.Json.JsonSerializer.Deserialize<ImmutableArray<string>>(original.BeatsJson), null);
+        string? previous = null;
+        var ids = ImmutableDictionary.CreateBuilder<string, string>();
+        foreach (var source in blocks.Where(b => b.ParentId == chapter && b.Kind.IsWritingBlock()).OrderBy(b => b.Order, StringComparer.Ordinal))
+        {
+            var spans = BlockBody.Parse(source.Body.Json).Spans.Select(span =>
+            {
+                if (span is not CommentSpan note) return span;
+                var id = EntityIds.New();
+                ids.Add(note.Id, id);
+                return note with { Id = id };
+            });
+            var block = source with { Id = EntityIds.New(), ParentId = copy.Id, Body = new BlockBody(spans).Evaluate(),
+                Sequence = 0, Timestamp = now, State = BlockStatus.Draft };
+            WriteChapterBlock(connection, tx, null, block);
+            AppendVersion(connection, tx, block, "insert", CanonicalJson.Serialize(new { block = StateFields(block), after_id = previous }));
+            previous = block.Id;
+        }
+        return new RestoredChapter(copy.Id, ids.ToImmutable());
+    });
 
     private static ManuscriptVersion ReadVersionEntry(SqliteDataReader reader) =>
         new(reader.GetString(0), reader.GetString(1), reader.GetInt64(2), reader.GetInt64(3), reader.GetString(4),

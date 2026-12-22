@@ -132,14 +132,23 @@ internal static class BackupChecks
 
         var manual = Path.Combine(local, "Everleaf-手动-备用.zip");
         File.Copy(package, manual);
+        var lookalike = Path.Combine(local, "Everleaf-auto-20261001-070000000-" + new string('x', 26) + ".zip");
+        File.Copy(package, lookalike);
         var older = Path.Combine(local, $"Everleaf-auto-20261001-080000000-{EntityIds.New()}.zip");
         File.Copy(package, older);
         for (var i = 0; i < 35; i++)
             File.Copy(package, Path.Combine(local, $"Everleaf-auto-20261115-0800{i:D2}000-{EntityIds.New()}.zip"));
         auto.Run(working, day.AddDays(30));
-        Check(Directory.GetFiles(local, "Everleaf-auto-*.zip").Length == 31 && File.Exists(manual) && File.Exists(older),
-            "保留最新 30 份和较早月份代表，手动备份保留");
+        Check(File.Exists(lookalike), "不清理仅名称长度相同的外部 ZIP");
+        Check(Directory.GetFiles(local, "Everleaf-auto-*.zip").Length == 34 && File.Exists(manual) && File.Exists(older) &&
+            Directory.EnumerateFiles(local, "Everleaf-auto-20261109-*.zip").Any() &&
+            Directory.EnumerateFiles(local, "Everleaf-auto-20261110-*.zip").Any() &&
+            !Directory.EnumerateFiles(local, "Everleaf-auto-20261101-*.zip").Any(),
+            "当天密集备份仍保留近 30 天每日代表、较早月份代表和手动备份");
 
+        auto.Run(working, day.AddDays(30), atExit: true, dailyRetentionDays: 7);
+        Check(!Directory.EnumerateFiles(local, "Everleaf-auto-20261109-*.zip").Any() && File.Exists(manual) && File.Exists(older),
+            "缩短每日快照周期仍保留手动与月份备份");
         var settings = Path.Combine(autoRoot, "backup-settings.json");
         var originalSettings = File.ReadAllText(settings);
         File.WriteAllText(settings, "{坏掉的设置");
@@ -166,6 +175,27 @@ internal static class BackupChecks
         var retried = auto.Run(working, day.AddDays(33));
         Check(retried.LocalError is null && Directory.EnumerateFiles(local, "Everleaf-auto-20261204-*.zip").Any(),
             "路径恢复后重试并生成本机备份");
+
+        var clockRoot = Path.Combine(directory, "clock-rollback");
+        var clockMirror = Directory.CreateDirectory(Path.Combine(directory, "clock-mirror")).FullName;
+        var clockService = new ManuscriptService(Path.Combine(clockRoot, "data.db"));
+        var clock = new AutomaticBackups(clockRoot);
+        clock.SetMirror(clockMirror);
+        clockService.CreateBook("校时前", null);
+        clock.Run(clockService, day.AddDays(90));
+        clockService.CreateBook("校时后", null);
+        clock.Run(clockService, day, atExit: true);
+        var fresh = Directory.GetFiles(clockMirror, "Everleaf-auto-20261101-*.zip");
+        Check(fresh.Length == 1, "时间回拨仍镜像刚生成的快照");
+        var verify = Path.Combine(directory, "clock-verify", "data.db");
+        ManuscriptService.RestoreBackup(verify, fresh.Single());
+        Check(new ManuscriptService(verify).ReadShelf().Books.Any(b => b.Title == "校时后"), "镜像可恢复校时后的新稿");
+        File.WriteAllText(fresh.Single(), "截断");
+        var conflict = new AutomaticBackups(clockRoot).Run(clockService, day.AddMinutes(15));
+        Check(conflict.WaitingForMirror && conflict.MirrorError != null && File.ReadAllText(fresh.Single()) == "截断",
+            "重新启动后仍检查最新镜像，发现同名损坏文件时提示且不覆盖");
+        File.Delete(fresh.Single());
+        Check(!clock.Run(clockService, day.AddMinutes(30)).WaitingForMirror && File.Exists(fresh.Single()), "移走损坏镜像后自动补齐");
 
         if (OperatingSystem.IsLinux())
         {

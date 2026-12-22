@@ -35,8 +35,9 @@ internal sealed partial class StudioWindow
         {
             bool current = entry.Id == Current.ChapterId;
             var title = EntryTitle(entry);
-            var row = Row("24,*", Glyph(current ? "edit" : entry.State == BlockStatus.Done ? "done" : "summary",
-                current ? accent : muted, 15), T(title, 14, current ? accent : ink, current));
+            var row = Row("24,*", Box(Glyph(current ? "edit" : entry.State == BlockStatus.Done ? "done" : "summary",
+                current ? accent : muted, 15), Brushes.Transparent), T(title, 14, current ? accent : ink, current));
+            DragChapter(row.Children[0], entry, list);
             var b = B(row, () => Run(() => OpenBook(book.Id, entry.Id)), title, true);
             b.Height = 39; b.Padding = new(entry.VolumeId == null ? 14 : 33, 0, 9, 0);
             if (current) b.Background = active;
@@ -106,11 +107,10 @@ internal sealed partial class StudioWindow
     private void ChapterTitle()
     {
         bool done = Current.ChapterStatus == BlockStatus.Done;
-        var state = B(Line(5, Glyph(done ? "done" : "edit", accent, 13), T(done ? "已完成" : "写作中", 12, accent)), () => Run(async () =>
+        var state = B(Line(5, Glyph(done ? "done" : "edit", accent, 13), T(done ? "已完成" : Current.ChapterStatus == BlockStatus.Revised ? "待修改" : Current.View.Text.Length == 0 ? "草稿" : "写作中", 12, accent)), done ? ChapterState : () => Run(async () =>
         {
-            if (done) return;
             Ok(await core.MarkChapterDoneAsync(Current.Token)); ChapterTitle(); Navigation();
-        }), done ? "本章已完成" : "标记为完成并保存版本");
+        }), done ? "修改章节状态" : "标记为完成并保存版本");
         state.MinHeight = 25; state.Background = active;
         var name = Wrap(Current.Metadata.Title, Math.Clamp(ClientSize.Width * .0265, 31, 45), ink, 56);
         name.FontFamily = serif; name.FontWeight = FontWeight.Bold; name.LetterSpacing = 2;
@@ -132,7 +132,10 @@ internal sealed partial class StudioWindow
     }
     private void Footer()
     {
-        saved = T("", 12, muted); wordLabel = T("", 12, muted); timeLabel = T("", 12, muted);
+        saved = T("", 12, muted);
+        // Reserve the time label so an autosave cannot move the selection button during a click.
+        saved.MinWidth = ClientSize.Width >= 850 ? 116 : 55;
+        wordLabel = T("", 12, muted); timeLabel = T("", 12, muted);
         timeLabel.IsVisible = ClientSize.Width >= 670;
         selectionAction = B(Line(5, Glyph("note", accent, 15), T("批注", 13, accent)), AddNote, "添加批注 · Ctrl+M");
         selectionAction.Background = active;
@@ -196,40 +199,55 @@ internal sealed partial class StudioWindow
                     CornerRadius = new(9),
                     BorderBrush = accent,
                     BorderThickness = new(1.4),
-                    Background = i == 0 ? accent : side,
+                    Background = BeatAt(i).Done ? accent : side,
                     VerticalAlignment = VerticalAlignment.Top,
                     Margin = new(0, 8, 0, 0)
                 };
                 var line = new Border { Width = 1, Background = accent, Opacity = .32, Margin = new(0, 12, 0, -12), IsVisible = i < meta.Beats.Length - 1 };
                 var beat = B(Wrap(meta.Beats[i], 14, ink, 26), () => EditBeat(index), "编辑情节点", true);
                 beat.Padding = new(0); beat.VerticalAlignment = VerticalAlignment.Top; beat.MinHeight = 0;
-                content.Children.Add(Row("17,*,Auto", new Grid { Children = { line, dot } },
+                var indicator = B(new Grid { Children = { line, dot } }, () => BeatActions(index), "情节点进度与定位");
+                indicator.Padding = new(0); indicator.Width = 20; indicator.VerticalAlignment = VerticalAlignment.Stretch;
+                indicator.VerticalContentAlignment = VerticalAlignment.Stretch;
+                if (BeatAt(i).Done) beat.Opacity = .62;
+                content.Children.Add(Row("20,*,Auto", indicator,
                     Box(beat, pad: new(10, 0, 0, 22)), DeleteButton("删除情节点", () => DeleteBeat(index), -3)));
             }
         }
         else if (tab == 1)
         {
             content.Children.Add(Section("note", "本章批注", I("plus", "新增批注", AddNote)));
+            content.Children.Add(B(T("全书批注与大纲", 14, accent), BookReview, "全书批注与大纲", true));
             foreach (var item in commentCards)
             {
-                var b = B(Stack(8, Edge(Wrap(item.Quote, 13, muted, 24), Brush("#bb8734"), new(2, 0, 0, 0), pad: new(10, 0)),
-                    Wrap(item.Text)), () => LocateComment(item.Id), "回到原文", true);
+                var b = B(Stack(8, Edge(Wrap(item.Quote, 13, muted, 24), Brush(ReviewStyle.ColorFor(prefs, item.Id)), new(2, 0, 0, 0), pad: new(10, 0)),
+                    Wrap(NoteLabel(item.Id, item.Text))), () => LocateComment(item.Id), "回到原文", true);
                 b.Padding = new(0, 14);
-                var row = Row("*,Auto", b, DeleteButton("删除批注", () => DeleteNote(item.Id), 10));
+                var row = Row("*,Auto", b, Stack(3, I("edit", "编辑批注", () => ManageNote(item.Id)), DeleteButton("删除批注", () => DeleteNote(item.Id), 10)));
                 content.Children.Add(Edge(row, rule, new(0, 0, 0, 1)));
             }
             content.Children.Add(Box(Wrap("选中正文，按 Ctrl + M 添加批注。", 13, muted), pad: new(0, 14)));
         }
         else
         {
-            content.Children.Add(Section("history", "作品版本", I("plus", "保存新版本", NewVersion)));
+            content.Children.Add(Row("*,Auto", Section("history", "作品版本"), I("plus", "保存新版本", NewVersion)));
+            content.Children.Add(B(T("保存今日收工版本", 14, accent), Closeout, "保存今日收工版本", true));
+            content.Children.Add(B(Line(7, Glyph("trash", accent, 15), T("段落回收站", 14, accent)), ParagraphTrash, "段落回收站", true));
+            content.Children.Add(Wrap("点击版本，对照并找回当前章。", 13, muted, 22));
             foreach (var version in versions)
             {
                 var b = B(Stack(6, Wrap(version.Label), T(DateTimeOffset.FromUnixTimeMilliseconds(version.CreatedAt).ToLocalTime().ToString("yyyy-MM-dd  HH:mm"), 12, muted)),
-                    () => ReadVersion(version), stretch: true);
+                    () => ReadVersion(version), "对照版本 · " + version.Label, stretch: true);
                 b.Padding = new(0, 12); content.Children.Add(Edge(b, rule, new(0, 0, 0, 1)));
             }
             if (versions.IsEmpty) content.Children.Add(Wrap("还没有保存版本。", 13, muted));
+            if (versions.Length > 0 && versions.Length % 80 == 0)
+                content.Children.Add(B(T("更早的版本", 14, accent), () => Run(async () =>
+                {
+                    var older = Ok(await core.ReadVersionsAsync(book.Id, versions.Length));
+                    if (older.IsEmpty) { Notice("已经是最早的版本。"); return; }
+                    versions = versions.AddRange(older); Details();
+                })));
         }
         daily = T("", 24, accent, true, Roman); percent = T("", 12, muted);
         meter = new Border { Height = 5, Background = accent, CornerRadius = new(4), HorizontalAlignment = HorizontalAlignment.Left };

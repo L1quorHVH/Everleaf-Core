@@ -36,6 +36,10 @@ internal sealed record Preferences
     public double Spacing { get; set; } = 2.02;
     public bool Sans { get; set; }
     public int Goal { get; set; } = 2000;
+    public int BackupDays { get; set; } = 30;
+    public int BackupMinutes { get; set; } = 15;
+    public Dictionary<string, BeatLink> BeatLinks { get; set; } = new();
+    public Dictionary<string, ReviewStyle> Notes { get; set; } = new();
     public Dictionary<string, QuoteHint> Quotes { get; set; } = new();
     public string? LastBook { get; set; }
     public Dictionary<string, string> Chapters { get; set; } = new();

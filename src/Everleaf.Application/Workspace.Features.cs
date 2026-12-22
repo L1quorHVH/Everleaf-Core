@@ -7,9 +7,11 @@ namespace Everleaf.Application;
 public sealed partial class Workspace
 {
     public WorkspaceCapabilities Capabilities =>
+        (_store is ICompositionStore ? WorkspaceCapabilities.Composition : 0) |
         (_store is ILibraryWorkspaceStore ? WorkspaceCapabilities.Library : 0) |
         (_store is ISearchWorkspaceStore ? WorkspaceCapabilities.Search : 0) |
         (_store is IHistoryWorkspaceStore ? WorkspaceCapabilities.History : 0) |
+        (_store is IChapterRecoveryStore ? WorkspaceCapabilities.ChapterRecovery : 0) |
         (_store is IBackupWorkspaceStore ? WorkspaceCapabilities.Backups : 0) |
         (_store is IArchiveWorkspaceStore ? WorkspaceCapabilities.OpenArchive : 0) |
         (_store is IBookImportStore ? WorkspaceCapabilities.BookImport : 0) |
@@ -131,6 +133,13 @@ public sealed partial class Workspace
         CancellationToken cancellationToken = default) => FeatureAsync<IHistoryWorkspaceStore, HistoricalManuscript>(
             store => store.ReadVersionAsync(documentId, versionId, cancellationToken), false, cancellationToken);
 
+    public Task<WorkspaceResult<RestoredChapter>> CopyVersionChapterAsync(SessionToken token, string versionId, string title,
+        CancellationToken cancellationToken = default) => FeatureAsync<IChapterRecoveryStore, RestoredChapter>(store =>
+        {
+            var current = _session!.Opened;
+            return store.CopyVersionChapterAsync(current.DocumentId, current.ChapterId, versionId, title, cancellationToken);
+        }, true, cancellationToken, token ?? throw new ArgumentNullException(nameof(token)));
+
     public Task<WorkspaceResult<ImmutableArray<ChangedBlock>>> CompareVersionAsync(string documentId, string versionId,
         CancellationToken cancellationToken = default) => FeatureAsync<IHistoryWorkspaceStore, ImmutableArray<ChangedBlock>>(async store =>
         {
@@ -222,8 +231,14 @@ public sealed partial class Workspace
     public Task<WorkspaceResult<string?>> ReadBackupMirrorAsync(CancellationToken cancellationToken = default) =>
         FeatureAsync<IBackupWorkspaceStore, string?>(store => store.ReadBackupMirrorAsync(cancellationToken), false, cancellationToken);
 
-    public Task<WorkspaceResult<BackupState>> RunAutomaticBackupsAsync(bool atExit = false, CancellationToken cancellationToken = default) =>
-        FeatureAsync<IBackupWorkspaceStore, BackupState>(store => store.RunAutomaticBackupsAsync(atExit, cancellationToken), true, cancellationToken);
+    public Task<WorkspaceResult<BackupState>> RunAutomaticBackupsAsync(bool atExit = false, CancellationToken cancellationToken = default, int dailyRetentionDays = 30) =>
+        FeatureAsync<IBackupWorkspaceStore, BackupState>(async store =>
+        {
+            if (dailyRetentionDays is < 1 or > 365) throw new ArgumentOutOfRangeException(nameof(dailyRetentionDays));
+            // Keep navigation serialized but accept more typing while the saved snapshot is compressed.
+            await FlushCoreAsync(cancellationToken).ConfigureAwait(false);
+            return await store.RunAutomaticBackupsAsync(atExit, dailyRetentionDays, cancellationToken).ConfigureAwait(false);
+        }, false, cancellationToken);
 
     public Task<WorkspaceResult<bool>> ExportOpenArchiveAsync(Stream output, CancellationToken cancellationToken = default)
     {

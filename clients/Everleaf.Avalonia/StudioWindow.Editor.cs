@@ -16,12 +16,12 @@ namespace Everleaf.Studio;
 internal sealed record QuoteHint(int Length, string Digest)
 {
     public static string Hash(string text) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
-    public static int Start(Preferences prefs, ChapterParagraph paragraph, MarkRange range)
+    public static int Start(Preferences prefs, string text, int offset, MarkRange range)
     {
         if (range.Mark is CommentMark comment && prefs.Quotes.TryGetValue(comment.Id, out var hint)
-            && hint.Length > 0 && hint.Length <= range.End && Hash(paragraph.Text[(range.End - hint.Length)..range.End]) == hint.Digest)
-            return range.End - hint.Length;
-        return range.Start;
+            && hint.Length > 0 && hint.Length <= offset + range.End && Hash(text[(offset + range.End - hint.Length)..(offset + range.End)]) == hint.Digest)
+            return offset + range.End - hint.Length;
+        return offset + range.Start;
     }
 }
 
@@ -108,16 +108,18 @@ internal sealed partial class StudioWindow
         var before = Current;
         if (before.Content.Paragraphs.Count == 0) throw new InvalidOperationException("先写一段正文再添加批注。");
         var quote = before.View.Text[Math.Min(a, b)..Math.Max(a, b)];
-        if (quote.Contains('\n')) throw new InvalidOperationException("请选择同一段内的文字。");
+
         var old = before.Content.Paragraphs.SelectMany(p => p.Marks).Select(m => m.Mark).OfType<CommentMark>().Select(c => c.Id).ToHashSet();
         var s = Ok(core.Edit(before.Token, new AddComment(a, b, value))).Editor!;
         var added = s.Content.Paragraphs.SelectMany(p => p.Marks).Select(m => m.Mark).OfType<CommentMark>().First(c => !old.Contains(c.Id));
+        pendingBackup = true;
         if (quote.Length > 0) prefs.Quotes[added.Id] = new(quote.Length, QuoteHint.Hash(quote));
         DismissDeletion();
     }
     private void Changed()
     {
         DismissDeletion();
+        pendingBackup = true;
         Metrics(); marks.InvalidateVisual();
         if (tab == 1)
         {
@@ -144,8 +146,8 @@ internal sealed partial class StudioWindow
             foreach (var m in p.Marks)
                 if (m.Mark is CommentMark note)
                 {
-                    var start = QuoteHint.Start(prefs, p, m);
-                    yield return (offset + start, offset + m.End, start == m.End ? "段落批注" : p.Text[start..m.End], note.Text, note.Id);
+                    var start = QuoteHint.Start(prefs, Current.View.Text, offset, m);
+                    yield return (start, offset + m.End, start == offset + m.End ? "段落批注" : Current.View.Text[start..(offset + m.End)], note.Text, note.Id);
                 }
             offset += p.Text.Length + 1;
         }
@@ -178,7 +180,7 @@ internal sealed partial class StudioWindow
         int a = Math.Min(editor.SelectionStart, editor.SelectionEnd);
         int b = Math.Max(editor.SelectionStart, editor.SelectionEnd);
         selectionAction.IsVisible = !focus && a < b && editor.Text is { } text && b <= text.Length
-            && text.AsSpan(a, b - a).IndexOf('\n') < 0 && core.Snapshot.Editor?.IsReadOnly == false;
+            && core.Snapshot.Editor?.IsReadOnly == false;
     }
     private void Shortcut(object? sender, KeyEventArgs e)
     {
@@ -204,7 +206,7 @@ internal sealed partial class StudioWindow
             case Key.K: Search(); break;
             case Key.F when shift: ToggleFocus(); break;
             case Key.M: AddNote(); break;
-            case Key.S: Run(async () => { Ok(await core.FlushAsync()); if (undoDeletion == null) banner.IsVisible = false; }); break;
+            case Key.S: Run(async () => { Ok(await core.FlushAsync()); lastSaved = DateTime.Now; if (undoDeletion == null) banner.IsVisible = false; }); break;
             case Key.Z when !shift && undoDeletion != null: UndoDeletion(); break;
             case Key.Y:
             case Key.Z:
@@ -259,21 +261,22 @@ internal sealed class ManuscriptLayer : Control
             }
             foreach (var m in para.Marks)
             {
-                if (m.Mark is not CommentMark) continue;
-                int start = QuoteHint.Start(prefs, para, m);
+                if (m.Mark is not CommentMark note) continue;
+                int start = QuoteHint.Start(prefs, s.View.Text, offset, m);
+                var color = Color.Parse(ReviewStyle.ColorFor(prefs, note.Id));
                 var endPoint = layout.HitTestTextPosition(offset).Translate((Vector)origin);
-                var linePen = new Pen(new SolidColorBrush(Color.Parse("#B27A23")), 1.3);
+                var linePen = new Pen(new SolidColorBrush(color), 1.3);
                 var x = Bounds.Width + 18; var y = endPoint.Center.Y - 5;
                 dc.DrawRectangle(null, linePen, new Rect(x, y, 13, 10), 2, 2);
                 dc.DrawLine(linePen, new Point(x + 2, y + 10), new Point(x + 2, y + 13));
                 dc.DrawLine(linePen, new Point(x + 3, y + 4), new Point(x + 10, y + 4));
-                if (start == m.End) continue;
-                foreach (var region in layout.HitTestTextRange(offset + start, m.End - start))
+                if (start == offset + m.End) continue;
+                foreach (var region in layout.HitTestTextRange(start, offset + m.End - start))
                 {
                     var r = region.Translate((Vector)origin);
                     var mark = new Rect(r.Left, r.Center.Y - text.FontSize * .57, r.Width, text.FontSize * 1.14);
-                    dc.DrawRectangle(highlight, null, mark);
-                    dc.DrawLine(new Pen(new SolidColorBrush(Color.Parse("#C29038")), 1), mark.BottomLeft, mark.BottomRight);
+                    dc.DrawRectangle(new SolidColorBrush(color, .14), null, mark);
+                    dc.DrawLine(new Pen(new SolidColorBrush(color), 1), mark.BottomLeft, mark.BottomRight);
                 }
             }
             offset = end + 1;

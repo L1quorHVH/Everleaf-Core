@@ -4,7 +4,7 @@ using Everleaf.Core.Domain;
 namespace Everleaf.Application;
 
 [Flags]
-public enum WorkspaceCapabilities { None = 0, Library = 1, Search = 2, History = 4, Backups = 8, OpenArchive = 16, BookImport = 32, LibraryTrash = 64 }
+public enum WorkspaceCapabilities { None = 0, Library = 1, Search = 2, History = 4, Backups = 8, OpenArchive = 16, BookImport = 32, LibraryTrash = 64, ChapterRecovery = 128, Composition = 256 }
 
 public sealed record LibraryTrashItem(string DocumentId, string BookTitle, string? EntryId, string? EntryTitle, long DeletedAt, BlockKind Kind);
 
@@ -17,7 +17,11 @@ public interface ILibraryTrashStore
     Task RestoreLibraryItemAsync(LibraryTrashItem item, CancellationToken cancellationToken);
 }
 
-public sealed record ImportedChapter(string Title, ImmutableArray<string> Paragraphs);
+public sealed record ImportedChapter(string Title, ImmutableArray<string> Paragraphs)
+{
+    public string? Volume { get; init; }
+    public bool StartsVolume { get; init; }
+}
 
 /// <summary>在单个事务内创建新作品及全部章节，返回新作品 ID，保留当前编辑会话。</summary>
 public interface IBookImportStore
@@ -45,6 +49,13 @@ public interface ISearchWorkspaceStore
     Task<BookProgress> ReadProgressAsync(string documentId, DateOnly date, CancellationToken cancellationToken);
 }
 
+public sealed record RestoredChapter(string ChapterId, ImmutableDictionary<string, string> CommentIds);
+public interface IChapterRecoveryStore
+{
+    Task<RestoredChapter> CopyVersionChapterAsync(string documentId, string chapterId, string versionId, string title,
+        CancellationToken cancellationToken);
+}
+
 public interface IHistoryWorkspaceStore
 {
     Task<ManuscriptVersion> CreateNamedVersionAsync(string documentId, string label, string? note, CancellationToken cancellationToken);
@@ -64,6 +75,9 @@ public interface IBackupWorkspaceStore
     Task<BackupRestore> RestoreBackupAsync(string archive, CancellationToken cancellationToken);
     Task SetBackupMirrorAsync(string? directory, CancellationToken cancellationToken);
     Task<BackupState> RunAutomaticBackupsAsync(bool atExit, CancellationToken cancellationToken);
+    Task<BackupState> RunAutomaticBackupsAsync(bool atExit, int dailyRetentionDays, CancellationToken cancellationToken) =>
+        dailyRetentionDays == 30 ? RunAutomaticBackupsAsync(atExit, cancellationToken) :
+            throw new NotSupportedException("当前适配器不支持自定义日快照周期。");
     Task<string?> ReadBackupMirrorAsync(CancellationToken cancellationToken);
 }
 

@@ -33,13 +33,21 @@ internal sealed partial class ManuscriptStore
              (SELECT COUNT(*) FROM blocks b WHERE b.doc_id=d.id AND b.deleted_at IS NULL AND b.kind='chapter'),
              d.updated_at,
              (SELECT COUNT(*) FROM blocks b LEFT JOIN blocks p ON p.id=b.parent_id WHERE b.doc_id=d.id AND b.deleted_at IS NOT NULL AND p.deleted_at IS NULL
-                AND b.kind IN ('p','letter','poem','title','note','scene_break'))
+                AND b.kind IN ('p','letter','poem','title','note','scene_break')),
+             CASE WHEN json_valid(d.meta_json) THEN d.meta_json ELSE json_object() END
             FROM docs d LEFT JOIN series s ON d.series_id=s.id AND s.deleted_at IS NULL
             WHERE d.deleted_at IS NULL ORDER BY d.updated_at DESC, d.ord COLLATE BINARY, d.id
             """))
         using (var reader = command.ExecuteReader())
-            while (reader.Read()) books.Add(new(reader.GetString(0), reader.GetString(1), NullableString(reader, 2),
-                reader.GetInt64(3), reader.GetInt32(4), reader.GetInt64(5), reader.GetInt32(6)));
+            while (reader.Read())
+            {
+                using var json = JsonDocument.Parse(reader.GetString(7));
+                string Field(string key) => json.RootElement.ValueKind == JsonValueKind.Object &&
+                    json.RootElement.TryGetProperty(key, out var f) && f.ValueKind == JsonValueKind.String ? f.GetString()! : "";
+                books.Add(new(reader.GetString(0), reader.GetString(1), NullableString(reader, 2),
+                    reader.GetInt64(3), reader.GetInt32(4), reader.GetInt64(5), reader.GetInt32(6))
+                    { Author = Field("author"), Description = Field("description"), Pinned = Field("everleaf_pin") == "1" });
+            }
         return new(series.ToImmutable(), books.ToImmutable(), IsReadOnly);
     }
 
@@ -93,10 +101,17 @@ internal sealed partial class ManuscriptStore
             var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             var id = InsertBook(connection, tx, title, null, now);
             // Preserve block history and word counts without crediting existing text to today's writing goal.
+            string? volume = null, volumeTitle = null;
             foreach (var chapter in chapters)
             {
                 if (chapter == null || chapter.Paragraphs.IsDefault) throw new ArgumentException("章节内容无效。");
-                var parent = CreateOutlineBlock(connection, tx, id, null, BlockKind.Chapter, ValidTitle(chapter.Title), now);
+                if (chapter.Volume == null) volume = volumeTitle = null;
+                else if (chapter.StartsVolume || volumeTitle != chapter.Volume)
+                {
+                    volumeTitle = chapter.Volume;
+                    volume = CreateOutlineBlock(connection, tx, id, null, BlockKind.Volume, ValidTitle(volumeTitle), now).Id;
+                }
+                var parent = CreateOutlineBlock(connection, tx, id, volume, BlockKind.Chapter, ValidTitle(chapter.Title), now);
                 string? previous = null, order = null;
                 foreach (var line in chapter.Paragraphs)
                 {

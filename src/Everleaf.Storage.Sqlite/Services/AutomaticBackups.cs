@@ -16,7 +16,7 @@ public sealed class AutomaticBackups
     private const string Prefix = "Everleaf-auto-";
     private const string TimestampFormat = "yyyyMMdd-HHmmssfff";
     private sealed record Preferences(string? MirrorDirectory, string? LastMirrorFile, DateTimeOffset? LastMirrorAt,
-        DateTimeOffset? WaitingSince, bool RetryLocal = false);
+        DateTimeOffset? WaitingSince, bool RetryLocal = false, string? LastLocalFile = null);
     private sealed record BackupFile(string Path, DateTime Time);
     private readonly string _directory;
     private readonly string _backups;
@@ -39,7 +39,7 @@ public sealed class AutomaticBackups
                 throw new ArgumentException("镜像目录必须在 Everleaf 数据目录之外。");
             if (!Directory.Exists(directory)) throw new DirectoryNotFoundException("镜像目录当前不可用。");
         }
-        lock (_sync) Save(new(directory, null, null, null, Load().RetryLocal));
+        lock (_sync) Save(Load() with { MirrorDirectory = directory, LastMirrorFile = null, LastMirrorAt = null, WaitingSince = null });
     }
 
     public BackupStatus Run(ManuscriptService service, bool atExit = false) => Run(service, DateTimeOffset.Now, atExit);
@@ -49,8 +49,9 @@ public sealed class AutomaticBackups
         lock (_sync) return Load().MirrorDirectory;
     }
 
-    internal BackupStatus Run(ManuscriptService service, DateTimeOffset now, bool atExit = false)
+    internal BackupStatus Run(ManuscriptService service, DateTimeOffset now, bool atExit = false, int dailyRetentionDays = 30)
     {
+        if (dailyRetentionDays is < 1 or > 365) throw new ArgumentOutOfRangeException(nameof(dailyRetentionDays));
         if (service.IsReadOnly) throw new InvalidOperationException("只读库不执行自动备份。");
         lock (_sync)
         {
@@ -75,15 +76,21 @@ public sealed class AutomaticBackups
                     var output = Path.Combine(_backups, name);
                     service.CreateBackup(output);
                     copies = ReadCopies();
-                    latest = copies.FirstOrDefault();
-                    Prune(copies);
+                    // The wall clock can move backwards. Always protect and mirror this exact snapshot.
+                    latest = copies.Single(file => file.Path == output);
+                    Prune(copies, latest, now.Date, dailyRetentionDays);
                 }
-                else latest = copies.FirstOrDefault();
+                else latest = copies.FirstOrDefault(file => Path.GetFileName(file.Path) == settings.LastLocalFile)
+                    ?? copies.FirstOrDefault(file => file.Time <= now.DateTime) ?? copies.FirstOrDefault();
             }
             catch (Exception error) { localError = $"{_backups} · {error.Message}"; }
 
             // 镜像暂不可用时继续本地备份。重新连接只补最近的一份。
-            var updated = settings with { RetryLocal = localError is not null };
+            var updated = settings with
+            {
+                RetryLocal = localError is not null,
+                LastLocalFile = latest == null ? settings.LastLocalFile : Path.GetFileName(latest.Path)
+            };
             string? mirrorError = null;
             if (settings.MirrorDirectory is { } mirror)
             {
@@ -94,12 +101,9 @@ public sealed class AutomaticBackups
                     {
                         var name = Path.GetFileName(latest.Path);
                         var target = Path.Combine(mirror, name);
-                        if (name != settings.LastMirrorFile || !File.Exists(target))
-                        {
-                            CopyMirror(latest.Path, target);
+                        var copied = CopyMirror(latest.Path, target);
+                        if (copied || name != settings.LastMirrorFile || settings.WaitingSince != null)
                             updated = updated with { LastMirrorFile = name, LastMirrorAt = now, WaitingSince = null };
-                        }
-                        else updated = updated with { WaitingSince = null };
                     }
                 }
                 catch (Exception error)
@@ -140,21 +144,25 @@ public sealed class AutomaticBackups
     }
 
     private BackupFile[] ReadCopies() => Directory.EnumerateFiles(_backups, Prefix + "*.zip")
-        .Select(path => (Path: path, Name: Path.GetFileNameWithoutExtension(path))).Where(file => file.Name.Length == Prefix.Length + 18 + 1 + 26)
+        .Select(path => (Path: path, Name: Path.GetFileNameWithoutExtension(path)))
+        .Where(file => file.Name.Length == Prefix.Length + 18 + 1 + 26 && file.Name[Prefix.Length + 18] == '-' &&
+            Ulid.TryParse(file.Name[^26..], out var id) && id.ToString() == file.Name[^26..])
         .Select(file => DateTime.TryParseExact(file.Name.AsSpan(Prefix.Length, 18), TimestampFormat, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var time) ? new BackupFile(file.Path, time) : null)
         .OfType<BackupFile>().OrderByDescending(file => file.Time).ThenByDescending(file => file.Path, StringComparer.Ordinal).ToArray();
 
-    private static void Prune(BackupFile[] copies)
+    private static void Prune(BackupFile[] copies, BackupFile latest, DateTime today, int dailyRetentionDays)
     {
-        // 仅清理应用自己创建的定期备份。每月代表和最新 30 份合并去重。
-        var keep = copies.Take(30).Concat(copies.GroupBy(copy => (copy.Time.Year, copy.Time.Month)).Select(month => month.First()))
+        // A busy writing day must not crowd out all earlier daily snapshots.
+        var keep = copies.Take(30).Append(latest)
+            .Concat(copies.Where(copy => copy.Time.Date >= today.AddDays(1 - dailyRetentionDays)).GroupBy(copy => copy.Time.Date).Select(day => day.First()))
+            .Concat(copies.GroupBy(copy => (copy.Time.Year, copy.Time.Month)).Select(month => month.First()))
             .ToHashSet();
         foreach (var copy in copies)
             if (!keep.Contains(copy)) File.Delete(copy.Path);
     }
 
-    private static void CopyMirror(string source, string target)
+    private static bool CopyMirror(string source, string target)
     {
         if (File.Exists(target))
         {
@@ -162,14 +170,15 @@ public sealed class AutomaticBackups
             using var right = File.OpenRead(target);
             if (left.Length == right.Length &&
                 System.Security.Cryptography.SHA256.HashData(left).AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(right)))
-                return;
-            throw new IOException("镜像目录存在内容不同的同名文件。");
+                return false;
+            throw new IOException($"镜像目录存在内容不同的同名文件，请先移走该文件再重试。{Path.GetFileName(target)}");
         }
         var temporary = target + "." + EntityIds.New() + ".tmp";
         try
         {
             File.Copy(source, temporary);
             File.Move(temporary, target);
+            return true;
         }
         finally { File.Delete(temporary); }
     }

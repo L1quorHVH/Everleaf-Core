@@ -12,6 +12,7 @@ internal sealed partial class StudioWindow
     {
         // Build the commands only when this row is used, not once per chapter on every navigation.
         var menu = new ContextMenu { FontFamily = ui, MinWidth = 208 };
+        row.Tag = entry;
         row.ContextMenu = menu;
         menu.Opening += (_, args) =>
         {
@@ -37,6 +38,14 @@ internal sealed partial class StudioWindow
             Add(volume ? "重命名卷" : "重命名章节", "edit", () => EditEntry(entry, OutlineAction.Rename), writable);
             if (!volume)
             {
+                Add("复制章节", "plus", () => Clone(entry), writable);
+                Add("移动章节", "folder", () => MoveDialog(entry), writable);
+                if (active)
+                {
+                    Add("从光标处分章", "edit", SplitHere, writable);
+                    Add("合并下一章", "book", MergeFollowing, writable && Index + 1 < chapters.Length && chapters[Index + 1].VolumeId == entry.VolumeId);
+                    Add("章节状态", "done", ChapterState, writable);
+                }
                 var summary = active ? Current.Metadata.Summary : entry.Summary;
                 Add(string.IsNullOrEmpty(summary) ? "添加摘要" : "编辑摘要", "summary",
                     () => EditEntry(entry, OutlineAction.Summary), writable);

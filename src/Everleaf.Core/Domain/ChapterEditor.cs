@@ -209,6 +209,26 @@ public sealed class ChapterEditor(ChapterContent initial)
         return Record(new(Content.Paragraphs.SetItem(index, changed)), anchor, caret, anchor, caret);
     }
 
+    public ChapterView EditComment(int anchor, int caret, string id, string text, bool reanchor)
+    {
+        CanonicalJson.ValidateText(text);
+        if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException("请填写批注。");
+        var paragraphs = Content.Paragraphs;
+        for (int i = 0; i < paragraphs.Count; i++)
+        {
+            var p = paragraphs[i];
+            var original = p.Marks.FirstOrDefault(m => m.Mark is CommentMark c && c.Id == id);
+            if (original == null) continue;
+            var (index, pos) = reanchor ? Locate(paragraphs, Math.Max(anchor, caret)) : (i, original.Start);
+            if (paragraphs[index].Kind == BlockKind.SceneBreak) throw new InvalidOperationException("场景分隔没有批注锚点。");
+            paragraphs = paragraphs.SetItem(i, p with { Marks = p.Marks.Remove(original) });
+            var target = paragraphs[index];
+            var updated = target.WithContent(new(target.Text, target.Marks.Add(new(pos, pos, new CommentMark(id, text)))));
+            return Record(new(paragraphs.SetItem(index, updated)), anchor, caret, anchor, caret);
+        }
+        throw new KeyNotFoundException("批注已经移除。");
+    }
+
     public ChapterView RemoveComment(int anchor, int caret, string id)
     {
         for (var i = 0; i < Content.Paragraphs.Count; i++)

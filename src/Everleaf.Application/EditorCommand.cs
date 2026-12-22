@@ -11,6 +11,7 @@ public sealed record ToggleTextStyle(int Anchor, int Caret, TextStyle Style) : E
 public sealed record SetParagraphKind(int Anchor, int Caret, BlockKind Kind) : EditorCommand;
 public sealed record SetParagraphAttributes(int Anchor, int Caret, BlockAttributes Attributes) : EditorCommand;
 public sealed record AddComment(int Anchor, int Caret, string Text) : EditorCommand;
+public sealed record EditComment(int Anchor, int Caret, string CommentId, string Text, bool Reanchor = false) : EditorCommand;
 public sealed record RemoveComment(int Anchor, int Caret, string CommentId) : EditorCommand;
 public sealed record DeleteParagraph(int Anchor, int Caret) : EditorCommand;
 public sealed record UndoEdit : EditorCommand;
