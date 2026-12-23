@@ -56,7 +56,7 @@ internal sealed partial class StudioWindow
         var writingMenu = editor.ContextMenu!;
         editor.RaiseEvent(new ContextRequestedEventArgs { RoutedEvent = Control.ContextRequestedEvent });
         await Shot("writing-menu", writingMenu);
-        Assert(writingMenu.IsOpen && writingMenu.Items.OfType<MenuItem>().Count(m => m.IsEnabled) == 5 &&
+        Assert(writingMenu.IsOpen && writingMenu.Items.OfType<MenuItem>().Count(m => m.IsEnabled) == 6 &&
             wordLabel.Text!.StartsWith("选中 ") && editor.SelectedText == Current.View.Text[1..8], "正文菜单与选区统计");
         writingMenu.Close();
         editor.SelectionStart = editor.SelectionEnd = 0;

@@ -37,3 +37,16 @@ jobs:
         run: dotnet run --project tests/Everleaf.ExportChecks --configuration Release --no-build
       - name: Headless example
         run: dotnet run --project examples/Everleaf.Headless --configuration Release --no-build
+      - name: Avalonia interaction checks
+        run: dotnet run --project tests/Everleaf.AvaloniaChecks --configuration Release
+      - name: Ubuntu desktop smoke test
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth fonts-noto-cjk libice6 libsm6 libxrandr2 libxi6 libxcursor1
+          dotnet publish clients/Everleaf.Avalonia -c Release -r linux-x64 --self-contained true -o "$RUNNER_TEMP/Everleaf"
+          timeout 120s dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1050x24" "$RUNNER_TEMP/Everleaf/Everleaf.Avalonia" --check="$RUNNER_TEMP/desktop-check" || {
+            cat "$RUNNER_TEMP/desktop-check/failure.txt" || true
+            exit 1
+          }
+          cat "$RUNNER_TEMP/desktop-check/pass.txt"

@@ -26,6 +26,14 @@ public sealed partial class SqliteWorkspaceStore
         }, ct);
     public Task<SearchResults> SearchAsync(string documentId, string query, string? chapterId, int limit, CancellationToken ct) =>
         RunAsync(() => _service.Search(documentId, query, chapterId, limit), ct);
+    public Task<ImmutableArray<CreativeCard>> ReadCardsAsync(string doc, CancellationToken ct) =>
+        RunAsync(() => _service.ReadCards(doc), ct);
+    public Task<CreativeCard> SaveCardAsync(CreativeCard card, CancellationToken ct) =>
+        WriteAsync(() => _service.SaveCard(card), ct);
+    public Task<ImmutableDictionary<string,long>> ReadChapterCountsAsync(string doc, CancellationToken ct) =>
+        RunAsync(() => _service.ReadChapterCounts(doc), ct);
+    public Task<ImmutableArray<DailyWriting>> ReadWritingAsync(string? doc, DateOnly start, DateOnly end, CancellationToken ct) =>
+        RunAsync(() => _service.ReadWriting(doc, start, end), ct);
     public Task<BookProgress> ReadProgressAsync(string documentId, DateOnly date, CancellationToken ct) =>
         RunAsync(() => _service.ReadProgress(documentId, date), ct);
     public Task<ManuscriptVersion> CreateNamedVersionAsync(string documentId, string label, string? note, CancellationToken ct) =>

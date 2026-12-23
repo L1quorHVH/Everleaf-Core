@@ -188,6 +188,11 @@ internal sealed partial class StudioWindow
             or Key.Back or Key.Delete or Key.Enter or Key.Escape || e.KeyModifiers.HasFlag(KeyModifiers.Control))
             typingGroup = default;
         if (Composing || busy || closing) return;
+        if (creativePage != null)
+        {
+            if (e.Key == Key.Escape) { BackFromCreative(); e.Handled = true; }
+            return;
+        }
         if (e.Key == Key.OemComma && e.KeyModifiers == KeyModifiers.Control)
         {
             e.Handled = true;

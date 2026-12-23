@@ -71,11 +71,12 @@ internal sealed partial class StudioWindow : Window
     public StudioWindow(string[] args, string? libraryDirectory = null)
     {
         capture = args.FirstOrDefault(s => s.StartsWith("--check="))?[8..];
-        example = args.Contains("--demo") || capture != null;
+        var preview = args.Contains("--creative-preview");
+        example = preview || args.Contains("--demo") || capture != null;
         // A fresh XDG_DATA_HOME may not exist yet. Never treat the working directory as a library.
         folder = capture != null ? Path.Combine(Path.GetFullPath(capture), Guid.NewGuid().ToString("N")) :
             libraryDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
-                Environment.SpecialFolderOption.DoNotVerify), "Everleaf.Studio", example ? "Preview" : "Library");
+                Environment.SpecialFolderOption.DoNotVerify), "Everleaf.Studio", preview ? "CreativePreview" : example ? "Preview" : "Library");
         prefPath = Path.Combine(folder, "studio.json");
         if (Path.IsPathFullyQualified(folder)) prefs = Preferences.Load(prefPath);
         FontFamily = ui; FontSize = 14;
@@ -300,6 +301,7 @@ internal sealed partial class StudioWindow : Window
         var stats = Ok(await core.ReadProgressAsync(doc, DateOnly.FromDateTime(DateTime.Today)));
         var opened = Ok(await core.OpenChapterAsync(doc, target.Id)).Editor!;
         bool changedBook = book?.Id != doc;
+        ClearReturn();
         book = next; chapters = entries;
         if (changedBook)
         {
@@ -339,7 +341,7 @@ internal sealed partial class StudioWindow : Window
         Ok(await core.FlushAsync());
         DismissDeletion();
         shelf = Ok(await core.ReadShelfAsync());
-        ShowShelf();
+        ClearReturn(); ShowShelf();
     }
     private int Words()
     {
@@ -358,7 +360,7 @@ internal sealed partial class StudioWindow : Window
         UpdateWordLabel(n);
         timeLabel.Text = $"约 {Math.Max(1, (n + 349) / 350)} 分钟";
         saved.Text = Current.IsReadOnly ? "只读" : Current.SaveState switch { SessionSaveState.Failed => "保存失败 · Ctrl+S 重试", SessionSaveState.Pending => "待保存", SessionSaveState.Saving => "正在保存…", _ => lastSaved is { } t && ClientSize.Width >= 850 ? $"已保存 {t:HH:mm:ss}" : "已保存" };
-        long total = Math.Max(0, today + n - baseCount);
+        long total = today + n - baseCount;
         daily.Text = total.ToString("N0");
         double rate = total / (double)Math.Max(1, prefs.Goal);
         percent.Text = rate.ToString("0%");
@@ -367,6 +369,7 @@ internal sealed partial class StudioWindow : Window
     private void ResizeStudio()
     {
         double width = ClientSize.Width, height = ClientSize.Height;
+        if (creativePage != null && (width < 900) != compactCreative) RenderCreative();
         if (width <= 0) return;
         int mode = width >= 1180 ? 2 : width >= 860 ? 1 : 0;
         bool change = mode != tier;
@@ -396,7 +399,7 @@ internal sealed partial class StudioWindow : Window
     }
     private void ToggleFocus()
     {
-        focus = !focus; Dismiss(); RenderWriter(); editor.Focus();
+        ClearReturn(); focus = !focus; Dismiss(); RenderWriter(); editor.Focus();
     }
     private void RenderWriter()
     {

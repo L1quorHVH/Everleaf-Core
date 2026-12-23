@@ -52,6 +52,10 @@ public sealed class ManuscriptService
     public BlockSnapshot EditOutlineEntry(string doc, string id, long sequence, string title, string? summary,
         ImmutableArray<string> beats, long? expectedChapterRevision = null) =>
         _store.EditOutlineEntry(doc, id, sequence, title, summary, beats, expectedChapterRevision);
+    internal ImmutableArray<CreativeCard> ReadCards(string doc) => _store.ReadCards(doc);
+    internal CreativeCard SaveCard(CreativeCard card) => _store.SaveCard(card);
+    internal ImmutableDictionary<string,long> ReadChapterCounts(string doc) => _store.ReadChapterCounts(doc);
+    internal ImmutableArray<DailyWriting> ReadWriting(string? doc, DateOnly start, DateOnly end) => _store.ReadWriting(doc, start, end);
     public BookProgress ReadProgress(string doc, DateOnly date) => _store.ReadProgress(doc, date);
     public SearchResults Search(string doc, string query, string? chapter = null, int limit = 100) => _store.Search(doc, query, chapter, limit);
     public ManuscriptVersion CreateNamedVersion(string doc, string label, string? note = null) => _store.CreateNamedVersion(doc, label, note);

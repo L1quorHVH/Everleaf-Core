@@ -55,12 +55,64 @@ static void Sql(string database, string sql)
     command.ExecuteNonQuery();
 }
 
+await Scenario("创作资料升级回滚、跨章引用与统计隔离", async () =>
+{
+    var db = Database();
+    var dir = Path.GetDirectoryName(db)!;
+    await using var w = Require(await EverleafRuntime.OpenAsync(new(db)));
+    var first = Require(await w.CreateBookAsync("海岸")).Editor!;
+    var doc = first.DocumentId;
+    Type(w, "开头");
+    Require(w.Edit(Editor(w).Token, new ReplaceText(2, 2, "", true)));
+    Type(w, "𠮷信，同句，同句");
+    Require(await w.FlushAsync());
+    var content = Editor(w).Content;
+    var quote = ManuscriptReference.Capture(doc, first.ChapterId, content, content.Text.Length, content.Text.Length - 2, ReferenceRole.Plant);
+    Check(quote.Resolve(doc, first.ChapterId, content)?.Start == content.Text.Length - 2, "反向选中第二处同句");
+    var span = ManuscriptReference.Capture(doc, first.ChapterId, content, 1, 5, ReferenceRole.Mention);
+    Check(span.Quote == "头\n𠮷" && span.Resolve(doc, first.ChapterId, content)?.End == 5, "跨段与代理对");
+    Check(quote.Resolve("other", first.ChapterId, content) == null, "引用隔离");
+    Check(Require(await w.ReadCardsAsync(doc)).IsEmpty, "旧库按需启用");
+    var card = new CreativeCard(EntityIds.New(), doc, CreativeKind.Clue, "邮戳", "已埋设", "", "", "", null, [], [quote]);
+    Check(!(await w.SaveCardAsync(card with { Links = ["missing"] })).IsSuccess, "非法关系触发回滚");
+    Sql(db, "CREATE TABLE creative_cards (id TEXT); DROP TABLE creative_cards;");
+    var saved = Require(await w.SaveCardAsync(card));
+    Check(Directory.GetFiles(Path.Combine(dir, "backups"), "before-creative-*.zip").Length > 0, "首次升级先备份");
+    Check(!(await w.SaveCardAsync(card)).IsSuccess, "过期写入被拒绝");
+    var day = DateOnly.FromDateTime(DateTime.Today);
+    var initial = Require(await w.ReadWritingAsync(doc, day, day)).Single().Net;
+    Check(Require(await w.ReadChapterCountsAsync(doc))[first.ChapterId] == initial, "按章读取缓存字数");
+    Require(await w.ArrangeAsync(Editor(w).Token, new SplitChapter(2, "下一章")));
+    Check(quote.Resolve(doc, Editor(w).ChapterId, Editor(w).Content) != null, "段落随拆章重新定位");
+    var second = Editor(w).ChapterId;
+    Check(Require(await w.ReadCardsAsync(doc)).Single().References.Single().ChapterId == second, "拆章迁移引用归属");
+    Require(await w.OpenChapterAsync(doc, first.ChapterId));
+    Require(await w.ArrangeAsync(Editor(w).Token, new MergeNextChapter(second)));
+    saved = Require(await w.ReadCardsAsync(doc)).Single();
+    quote = saved.References.Single();
+    Check(quote.ChapterId == first.ChapterId && quote.Resolve(doc, first.ChapterId, Editor(w).Content) != null, "合并引用指向新段落");
+    Require(await w.ArrangeAsync(Editor(w).Token, new DuplicateChapter("副本")));
+    Check(quote.Resolve(doc, Editor(w).ChapterId, Editor(w).Content) == null, "不能误指副本");
+    Type(w, "文");
+    Require(await w.FlushAsync());
+    Check(Require(await w.ReadWritingAsync(null, day, day)).Single().Net == initial + 1, "拆章复制不算新创作");
+    var zip = Path.Combine(dir, "cards.zip");
+    Require(await w.CreateBackupAsync(zip));
+    Require(await w.SaveCardAsync(saved with { Name = "改名" }));
+    Require(await w.RestoreBackupAsync(zip));
+    var restored = Require(await w.ReadCardsAsync(doc)).Single();
+    Check(restored.Name == "邮戳" && restored.References.Single() == quote, "资料与引用随备份恢复");
+    var older = Directory.GetFiles(Path.Combine(dir, "backups"), "before-creative-*.zip").First();
+    Require(await w.RestoreBackupAsync(older));
+    Check(Require(await w.ReadCardsAsync(doc)).IsEmpty, "旧格式备份可回退");
+});
+
 await Scenario("系列、作品、卷章、章纲与检索通过统一入口完成", async () =>
 {
     await using var workspace = Require(await EverleafRuntime.OpenAsync(new(Database())));
     Check(workspace.Capabilities == (WorkspaceCapabilities.Library | WorkspaceCapabilities.Search | WorkspaceCapabilities.History |
         WorkspaceCapabilities.Backups | WorkspaceCapabilities.OpenArchive | WorkspaceCapabilities.BookImport | WorkspaceCapabilities.LibraryTrash |
-        WorkspaceCapabilities.ChapterRecovery | WorkspaceCapabilities.Composition), "默认适配器公开完整业务能力");
+        WorkspaceCapabilities.ChapterRecovery | WorkspaceCapabilities.Composition | WorkspaceCapabilities.Creative | WorkspaceCapabilities.WritingStatistics), "默认适配器公开完整业务能力");
     var series = Require(await workspace.CreateSeriesAsync("系列甲"));
     var first = Require(await workspace.CreateBookAsync("作品甲", series.Id)).Editor!;
     var volume = Require(await workspace.CreateVolumeAsync(first.DocumentId, "上卷"));

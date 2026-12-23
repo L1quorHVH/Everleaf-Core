@@ -299,6 +299,7 @@ internal sealed partial class ManuscriptStore
             SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN
             ('series','docs','blocks','block_versions','versions','ops','daily_stats','snapshots','blobs','blocks_fts')
             """)) != 10) throw new InvalidDataException("备份数据库不包含完整的 Everleaf 表。");
+        if (full) _ = Cards(connection, null, null);
     }
 
     private static void WriteJournal(string database, RestoreJournal journal)

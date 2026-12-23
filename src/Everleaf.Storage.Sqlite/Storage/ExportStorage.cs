@@ -75,6 +75,7 @@ internal sealed partial class ManuscriptStore
 
         foreach (var table in new[] { "series", "docs", "blocks", "block_versions", "versions", "ops", "daily_stats" })
             WriteRows(zip, connection, tx, table, $"SELECT * FROM {table}");
+        if (HasCards(connection, tx)) WriteRows(zip, connection, tx, "creative_cards", "SELECT * FROM creative_cards");
         WriteRows(zip, connection, tx, "bodies", "SELECT hash,zdata,raw_len FROM blobs", decodeBody: true);
         WriteAttachmentEntries(zip, Path.Combine(Path.GetDirectoryName(_path)!, "attachments"));
     }

@@ -298,6 +298,9 @@ internal sealed partial class ManuscriptStore
     private static void UpdateDailyProgress(SqliteConnection connection, SqliteTransaction tx, string doc, DateOnly date, long before, long now) =>
         Execute(connection, tx, """
             INSERT INTO daily_stats(doc_id,date,start_count,end_count,updated_at) VALUES($doc,$date,$before,$after,$ts)
-            ON CONFLICT(doc_id,date) DO UPDATE SET end_count=excluded.end_count,updated_at=excluded.updated_at
+            ON CONFLICT(doc_id,date) DO UPDATE SET
+              -- 移除两次编辑之间由导入、复制、拆并、恢复等产生的字数差额。
+              start_count=daily_stats.start_count + (excluded.start_count-daily_stats.end_count),
+              end_count=excluded.end_count,updated_at=excluded.updated_at
             """, ("$doc", doc), ("$date", DateKey(date)), ("$before", before), ("$after", CountBookWords(connection, tx, doc)), ("$ts", now));
 }

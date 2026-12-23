@@ -21,6 +21,7 @@ internal sealed partial class StudioWindow
         prefs.Covers[book.DocumentId] = 0;
         var names = new[] { "离岸", "旧照里的夏天", "失物招领", "末班渡船", "北岸以北", "十七年以后", "潮水带回的信", "守塔人", "回声", "逆流而上", "无风之夜", "天光" };
         var lines = new[] { "海上的风停了整整一夜。清晨，父亲把最后一只木箱搬上船，叫我记得回头看看。", "相纸背面写着一串铅笔字。那年夏天，所有人都以为还有时间。", "车站的失物招领处放着一串钥匙。铜牌背后刻着一行小字，北岸灯塔。", "最后一班渡船从南岸出发，船上除了林澈，再没有别的乘客。", "海图上的北岸是一条细细的蓝线。父亲常说，那条线的尽头才是家。", "电话是星期三傍晚打来的。十七年以后，他又一次听见了故乡的潮声。", Sample, "钥匙比林澈想象得沉。门开的一刻，松脂和旧书的气味一起涌了出来。", "回声比他慢了两拍。", "", "", "" };
+        EditorSnapshot? seventh = null;
         string? volume = null;
         for (int i = 0; i < names.Length; i++)
         {
@@ -45,8 +46,27 @@ internal sealed partial class StudioWindow
                 Annotate(start, start + quote.Length, note);
             }
             Ok(await core.CreateNamedVersionAsync(book.DocumentId, "归航 · 初稿"));
+            seventh = Current;
         }
         Ok(await core.FlushAsync());
+        if (seventh != null)
+        {
+            var doc = book.DocumentId;
+            ManuscriptReference Anchor(string text, ReferenceRole role = ReferenceRole.Mention)
+            {
+                var at = seventh.Content.Text.IndexOf(text, StringComparison.Ordinal);
+                return ManuscriptReference.Capture(doc, seventh.ChapterId, seventh.Content, at, at+text.Length, role);
+            }
+            var character = Ok(await core.SaveCardAsync(new(EntityIds.New(),doc,CreativeKind.Character,"林澈","主角","小澈",
+                "离开雾港十七年后，他带着一只旧皮箱回到故乡。父亲留给他的最后一封信，盖着明天的邮戳。",
+                "不愿提起父亲，却还记得每一次塔灯明灭的含义。",null,[],[Anchor("林澈拎着那只旧皮箱，站在甲板的最前端。")])));
+            var tower = Ok(await core.SaveCardAsync(new(EntityIds.New(),doc,CreativeKind.Setting,"北岸灯塔","地点","白塔",
+                "雾港北岸的白色灯塔，十年前停用。","短暂熄灯后再亮起，是父亲给林澈的暗号。",null,[character.Id],[Anchor("远处的灯塔忽然亮了一下。")])));
+            var target = ReadingOrder(Ok(await core.ReadOutlineAsync(doc)))[7].Id;
+            Ok(await core.SaveCardAsync(new(EntityIds.New(),doc,CreativeKind.Clue,"明天的邮戳","推进中","",
+                "为什么十七年前托人保管的信，会盖着明天的邮戳？","让守塔人说出当年的日期。",target,[character.Id,tower.Id],
+                [Anchor("邮戳上的日期是明天",ReferenceRole.Plant),Anchor("码头上只剩下几个搬货的工人",ReferenceRole.Advance)])));
+        }
         prefs.Save(prefPath);
     }
 

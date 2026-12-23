@@ -37,12 +37,11 @@ internal sealed partial class ManuscriptStore
     internal ImmutableArray<string> DeleteOutline(string doc, string id, BlockKind kind, long sequence) =>
         Write((connection, tx) => DeleteOutline(connection, tx, doc, id, kind, sequence));
 
-    private ImmutableArray<string> DeleteOutline(SqliteConnection connection, SqliteTransaction tx, string doc, string id, BlockKind kind, long sequence, long? originalCount = null)
+    private ImmutableArray<string> DeleteOutline(SqliteConnection connection, SqliteTransaction tx, string doc, string id, BlockKind kind, long sequence)
     {
         var root = RequireEditable(connection, tx, doc, id, sequence);
         if (!kind.IsContainer() || kind != root.Kind) throw new ArgumentException("请选择有效的卷或章节。");
         var when = DateTimeOffset.Now;
-        var before = originalCount ?? CountBookWords(connection, tx, doc);
         // The batch timestamp identifies exactly the live subtree removed by this transaction.
         var last = Convert.ToInt64(Scalar(connection, tx,
             "SELECT COALESCE(MAX(deleted_at),0) FROM blocks WHERE doc_id=$doc", ("$doc", doc)));
@@ -76,7 +75,6 @@ internal sealed partial class ManuscriptStore
         if (Scalar(connection, tx, "SELECT id FROM blocks WHERE doc_id=$doc AND kind='chapter' AND deleted_at IS NULL LIMIT 1",
                 ("$doc", doc)) is null)
             CreateOutlineBlock(connection, tx, doc, root.ParentId, BlockKind.Chapter, "未命名章节", now);
-        UpdateDailyProgress(connection, tx, doc, DateOnly.FromDateTime(when.DateTime), before, now);
         return removed.ToImmutable();
     }
 
@@ -99,7 +97,6 @@ internal sealed partial class ManuscriptStore
         if (root.Kind != item.Kind || root.DeletedAt != item.DeletedAt)
             throw new StaleBlockException("项目已不在回收站，请刷新。");
         ValidateParent(connection, tx, doc, id, root.Kind, root.ParentId);
-        var before = CountBookWords(connection, tx, doc);
         void Restore(BlockSnapshot block)
         {
             RestoreDeletedBlock(connection, tx, block, block.Kind.IsContainer() ? AvailableOrder(connection, tx, block) : block.Order, now);
@@ -108,7 +105,6 @@ internal sealed partial class ManuscriptStore
                 if (child.DeletedAt == root.DeletedAt) Restore(child);
         }
         Restore(root);
-        UpdateDailyProgress(connection, tx, doc, DateOnly.FromDateTime(when.DateTime), before, now);
         return true;
     });
 }

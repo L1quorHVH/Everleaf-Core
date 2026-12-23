@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>创作空间 · Everleaf 青笺 0.4 交互稿</title>
+<link rel="stylesheet" href="../avalonia/serif.css"><link rel="stylesheet" href="../avalonia/studio.css"><link rel="stylesheet" href="creative.css"></head>
+<body>
+<div id="app">
+<aside id="nav">
+<header class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="currentColor"><path d="M3 24C-1 9 14 4 30 2 30 19 20 31 7 26L23 9 3 24Z"/></svg>Everleaf<span class="spacer"></span><button data-act="left" data-icon="left" title="收起目录"></button></header>
+<button class="book" data-act="books" title="打开书架"><span class="cover"></span><span><strong>雾港来信</strong><small id="bookStat"></small></span><i data-icon="switch"></i></button>
+<button data-act="search" class="search"><i data-icon="search"></i>搜索全书<span class="spacer"></span><kbd>Ctrl K</kbd></button>
+<div class="navtitle"><b>目录</b><span class="spacer"></span><button data-act="fold" data-icon="fold" title="展开或收起全部卷"></button><button data-act="new" data-icon="plus" title="新建章节"></button></div>
+<div id="chapters"></div><div class="coast"></div>
+</aside>
+<section id="work">
+<header class="bar"><button id="reopen" data-act="left" data-icon="left" title="展开目录"></button>
+<div class="crumb"><button data-act="books" title="返回书架"><i data-icon="library"></i>书架</button><i data-icon="next"></i><button data-act="left">雾港来信</button><i data-icon="next"></i><span id="location"></span></div>
+<span class="spacer"></span>
+<div class="tools"><button data-act="type" title="排版与外观" class="aa">Aa</button><button data-act="focus" title="专注写作 · Ctrl Shift F"><i data-icon="focus"></i><span id="focusLabel">专注</span></button><em></em><button data-act="right" title="章节侧栏" data-icon="right"></button><button data-act="more" title="更多操作" data-icon="more"></button></div></header>
+<main id="reader"><article>
+<div class="kicker"><span id="chapterNo"></span><span class="hair"></span><button data-act="status" id="state"></button></div>
+<h1 id="title"></h1>
+<div class="ornament"><svg viewBox="0 0 58 12" width="58" height="12" fill="none" stroke="currentColor" stroke-width="1.55"><path d="M1 4Q5.5 0 10 4T19 4T28 4T37 4T46 4T55 4M1 9Q5.5 5 10 9T19 9T28 9T37 9T46 9T55 9"/></svg></div>
+<div id="prose" contenteditable="true" role="textbox" aria-label="正文，原型仅在本页暂存" aria-multiline="true" spellcheck="false"></div>
+<button id="continue" data-act="next"></button>
+</article></main>
+<footer><span id="saved" title="交互原型仅在本页暂存修改，刷新即重置"></span><span class="spacer"></span><span id="words"></span><em></em><span id="readTime"></span><em></em><button data-act="zoomout" data-icon="minus" title="缩小正文"></button><button data-act="resetFont" id="scale" title="恢复默认字号">100%</button><button data-act="zoomin" data-icon="plus" title="放大正文"></button></footer>
+</section>
+<aside id="inspector"><div class="tabs" role="tablist"><button data-tab="plan">章纲</button><button data-tab="notes">批注<span id="nNotes"></span></button><button data-tab="history">版本</button></div><div id="details"></div><section id="progress"></section></aside>
+<button id="veil" aria-label="收起侧栏" data-act="dismiss"></button></div>
+<dialog id="modal"></dialog><div id="popup" hidden></div><div id="toast" role="status"></div>
+<script src="../avalonia/studio.js"></script><script src="stats.js"></script><script src="creative.js"></script></body></html>

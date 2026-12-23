@@ -4,7 +4,7 @@ using Everleaf.Core.Domain;
 namespace Everleaf.Application;
 
 [Flags]
-public enum WorkspaceCapabilities { None = 0, Library = 1, Search = 2, History = 4, Backups = 8, OpenArchive = 16, BookImport = 32, LibraryTrash = 64, ChapterRecovery = 128, Composition = 256 }
+public enum WorkspaceCapabilities { None = 0, Library = 1, Search = 2, History = 4, Backups = 8, OpenArchive = 16, BookImport = 32, LibraryTrash = 64, ChapterRecovery = 128, Composition = 256, Creative = 512, WritingStatistics = 1024 }
 
 public sealed record LibraryTrashItem(string DocumentId, string BookTitle, string? EntryId, string? EntryTitle, long DeletedAt, BlockKind Kind);
 

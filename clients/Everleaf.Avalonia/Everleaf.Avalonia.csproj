@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Everleaf.Studio</RootNamespace>
@@ -16,6 +16,6 @@
     <AvaloniaResource Include="../../docs/avalonia/coast.png" Link="Assets/coast.png" />
     <AvaloniaResource Include="Assets/**" />
     <InternalsVisibleTo Include="Everleaf.AvaloniaChecks" />
-    <None Update="Assets/OFL.txt;Assets/NOTICE.txt;Assets/Docx-NOTICE.txt;打开雾港示例.cmd" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets/OFL.txt;Assets/NOTICE.txt;Assets/Docx-NOTICE.txt;打开雾港示例.cmd;试用创作空间.cmd" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

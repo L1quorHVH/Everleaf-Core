@@ -96,6 +96,9 @@ internal sealed partial class StudioWindow
             : I("settings", "设置", Settings));
         if (!focus)
         {
+            tools.Children.Insert(0, ClientSize.Width < 980
+                ? I("creative", "创作空间", () => Run(() => EnterCreative(0)))
+                : B(Line(6, Glyph("creative", accent), T("创作空间", 14, accent, true)), () => Run(() => EnterCreative(0)), "创作空间"));
             tools.Children.Add(Separator());
             tools.Children.Add(I("right", "章节侧栏", () => { showRight = !showRight; if (tier == 0) showLeft = false; ResizeStudio(); }, showRight));
             tools.Children.Add(I("more", "更多操作", More));
@@ -251,7 +254,8 @@ internal sealed partial class StudioWindow
         }
         daily = T("", 24, accent, true, Roman); percent = T("", 12, muted);
         meter = new Border { Height = 5, Background = accent, CornerRadius = new(4), HorizontalAlignment = HorizontalAlignment.Left };
-        var progress = Stack(10, Section("target", "今日写作", I("edit", "每日目标", Goal)), Row("Auto,*,Auto", daily, T($"  / {prefs.Goal:N0} 字", 12, muted), percent), Box(meter, rule, radius: 4));
+        var progress = Stack(10, Row("*,Auto", B(Line(8, Glyph("target", accent), T("今日写作", 15, ink, true), Glyph("next", accent, 12)),
+            () => Run(() => EnterCreative(3)), "写作统计", true), I("edit", "每日目标", Goal)), Row("Auto,*,Auto", daily, T($"  / {prefs.Goal:N0} 字", 12, muted), percent), Box(meter, rule, radius: 4));
         right.Child = Edge(Rows("64,*,Auto", Row("*,*,*", buttons), Scroll(Box(content, pad: new(24, 28, 24, 15))),
             Box(Edge(progress, rule, new(0, 1, 0, 0), pad: new(0, 19, 0, 24)), pad: new(24, 0))), rule, new(1, 0, 0, 0), side);
         Metrics();

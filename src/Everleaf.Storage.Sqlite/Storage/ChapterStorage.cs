@@ -86,14 +86,16 @@ internal sealed partial class ManuscriptStore
             active.TryGetValue(paragraph.Id, out var block) && Matches(block, paragraph, paragraph.ToBody().Evaluate())))
             return expectedRevision;
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var before = CountBookWords(connection, transaction, chapter.DocumentId);
+        bool textChanged = active.Count != capture.Content.Paragraphs.Count || capture.Content.Paragraphs.Any(p =>
+            !active.TryGetValue(p.Id, out var original) || original.Body.Plain != p.Text);
+        var before = textChanged ? CountBookWords(connection, transaction, chapter.DocumentId) : 0;
         foreach (var transition in capture.Transitions)
         {
             SyncParagraphs(connection, transaction, chapter, active, transition.Before, now);
             WriteStructure(connection, transaction, chapter, active, transition, now);
         }
         SyncParagraphs(connection, transaction, chapter, active, capture.Content, now);
-        UpdateDailyProgress(connection, transaction, chapter.DocumentId, date, before, now);
+        if (textChanged) UpdateDailyProgress(connection, transaction, chapter.DocumentId, date, before, now);
         return Revision(connection, transaction, chapter.DocumentId, chapter.ChapterId);
     });
 

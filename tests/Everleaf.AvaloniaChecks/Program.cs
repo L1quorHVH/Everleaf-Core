@@ -73,6 +73,73 @@ public static class Checks
                 dialog.MouseUp(p, MouseButton.Left);
                 await Task.Delay(100);
             }
+            async Task CreativeClick(string name)
+            {
+                for (int i=0; i<80 && !Buttons(name).Any(); i++) await Task.Delay(30);
+                await Click(Buttons(name).First());
+                await Task.Delay(100);
+            }
+            async Task Preview(string name)
+            {
+                if (Environment.GetEnvironmentVariable("EVERLEAF_PREVIEW") is not {} dest) return;
+                Directory.CreateDirectory(dest);
+                await Task.Delay(150);
+                window.UpdateLayout();
+                var surface=(Control)window.Content!;
+                using var bitmap=new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)surface.Bounds.Width,(int)surface.Bounds.Height));
+                bitmap.Render(surface);
+                bitmap.Save(Path.Combine(dest,name+".png"),Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            }
+            editor.SelectionStart=1;editor.SelectionEnd=8;
+            await CreativeClick("创作空间");
+            await Preview("people");
+            await CreativeClick("伏笔追踪");
+            await Preview("clue");
+            await CreativeClick("返回写作");
+            Require(editor.SelectedText==initial[1..8],"普通返回保留选区");
+            await CreativeClick("创作空间");
+            await CreativeClick("伏笔追踪");
+            await CreativeClick("定位原文");
+            Require(editor.SelectedText=="邮戳上的日期是明天","引用定位");
+            await CreativeClick("返回资料");
+            await CreativeClick("返回写作");
+            // A deterministic fixture confined to this test's private, disposable database.
+            using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(directory.FullName,"data.db")};Pooling=False"))
+            {
+                db.Open();
+                using var seed = db.CreateCommand();
+                seed.CommandText = """
+                    WITH RECURSIVE days(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM days WHERE n<364)
+                    INSERT OR REPLACE INTO daily_stats(doc_id,date,start_count,end_count,updated_at)
+                    SELECT id,date($today, '-'||n||' days'),500,500+CASE WHEN n=1 THEN -200
+                        WHEN n%17=0 THEN 0 WHEN n%23=0 THEN -100 ELSE (n*271+n*n*59)%2650 END,0
+                    FROM docs,days WHERE title='雾港来信' AND (n*29+n*n*13)%37<26 OR title='雾港来信' AND n=1
+                    """;
+                seed.Parameters.AddWithValue("$today", DateTime.Today.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));
+                seed.ExecuteNonQuery();
+            }
+            await CreativeClick("写作统计");
+            await CreativeClick("前一天");
+            bool HasText(string value) => window.GetVisualDescendants().OfType<TextBlock>().Any(t=>t.IsEffectivelyVisible && t.Text==value);
+            Require(HasText("净增 -200 字") && !HasText("净减"), "关闭净减时保留真实明细并隐藏图例");
+            await Preview("heat");
+            var loss=window.GetVisualDescendants().OfType<ToggleSwitch>().Single(t=>t.IsEffectivelyVisible);
+            Require(loss.IsChecked==false,"净减默认隐藏");
+            await CreativeClick("柱状图");
+            Require(HasText("净增 -200 字") && !HasText("净减"),"柱状图关闭净减");
+            await Preview("bars-hidden");
+            await CreativeClick("热力图");
+            await Click(window.GetVisualDescendants().OfType<ToggleSwitch>().Single(t=>t.IsEffectivelyVisible));
+            await Preview("heat-enabled");
+            await CreativeClick("柱状图");
+            Require(HasText("净增 -200 字") && HasText("净减"),"柱状图显示净减且保留日期");
+            await Preview("bars");
+            window.Width=780;await Task.Delay(200);await Preview("compact");
+            window.Width=1440;await Task.Delay(200);
+            var pref=Preferences.Load(Path.Combine(directory.FullName,"studio.json"));
+            Require(pref.ShowNetLoss && pref.UseWritingBars,"净减开关及视图持久化");
+            await CreativeClick("返回写作");
+            editor.SelectionStart=editor.SelectionEnd=0;
             window.KeyPressQwerty(PhysicalKey.Comma, RawInputModifiers.Control);
             window.KeyReleaseQwerty(PhysicalKey.Comma, RawInputModifiers.Control);
             await Task.Delay(100);

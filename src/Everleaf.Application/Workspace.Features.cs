@@ -7,6 +7,8 @@ namespace Everleaf.Application;
 public sealed partial class Workspace
 {
     public WorkspaceCapabilities Capabilities =>
+        (_store is ICreativeStore ? WorkspaceCapabilities.Creative : 0) |
+        (_store is IWritingStatisticsStore ? WorkspaceCapabilities.WritingStatistics : 0) |
         (_store is ICompositionStore ? WorkspaceCapabilities.Composition : 0) |
         (_store is ILibraryWorkspaceStore ? WorkspaceCapabilities.Library : 0) |
         (_store is ISearchWorkspaceStore ? WorkspaceCapabilities.Search : 0) |

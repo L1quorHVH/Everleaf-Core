@@ -1,12 +1,24 @@
 # Everleaf 青笺 · Avalonia 桌面客户端
 
-[下载 Everleaf 青笺 v0.3.0 正式版](https://github.com/L1quorHVH/Everleaf-Core/releases/tag/v0.3.0)。Windows x64 解压 ZIP 后运行 `Everleaf.Avalonia.exe`。Ubuntu x64 解压 tar.gz 后进入 Everleaf 目录，运行 `./Everleaf.Avalonia`。两个压缩包都自带 .NET 运行时。
+[下载 Everleaf 青笺 v0.4.0 正式版](https://github.com/L1quorHVH/Everleaf-Core/releases/tag/v0.4.0)。Windows x64 解压 ZIP 后运行 `Everleaf.Avalonia.exe`。Ubuntu x64 解压 tar.gz 后进入 Everleaf 目录，运行 `./Everleaf.Avalonia`。两个压缩包都自带 .NET 运行时。
 
 这是 [雾港设计稿](../../docs/avalonia/README.md) 的第一版原生实现。界面由 Avalonia 控件组成，正文可以直接输入和选择。所有作品数据通过 Everleaf.Hosting 打开的 Workspace 读写。核心解决方案不引用客户端。
 
 [0.3.0 集中手测](../../docs/0.3.0集中手测.md) · [书架](Preview/shelf.png) · [批注](Preview/notes.png) · [夜间专注](Preview/focus.png) · [窄窗口](Preview/compact.png)
 
 ![Windows 客户区实测](Preview/writing.png)
+
+## 创作空间与写作统计
+
+在写作页顶部点「创作空间」整理人物、设定与伏笔。选中正文后右键打开「创作辅助」，可新建条目或把原句关联到已有资料。伏笔可分别记录埋设、推进、计划回收章和实际回收位置。点击引文定位原句，点「返回写作」保留离开时的选区。若引文移动或修改后无法唯一定位，应用会提示核对。
+
+从「今日写作」或「创作空间」进入统计，选择本书或当前书架全部作品。每日净增默认显示热力图，可切换柱状图。打开「显示净减」可查看负值标记。关闭时，合计和每日明细仍按真实净增计算。两个偏好按书架保存。自选日期最多 366 天。当前提供按日作品数据和当前各章字数，不推算历史分章数据、输入量或写作时长。
+
+Windows 双击 `试用创作空间.cmd`，Ubuntu 运行 `./Everleaf.Avalonia --creative-preview`，可使用单独保存的 `CreativePreview` 示例书架。首次打开会生成《雾港来信》的人物、地点和伏笔。下面的统计截图使用测试记录。
+
+[伏笔追踪](Preview/creative-clues.png) · [写作统计](Preview/writing-stats.png)
+
+升级前请先另存整库备份。首次保存创作资料时，程序会先生成 `before-creative-*.zip`，再在稿库中创建资料表。新资料随整库备份恢复。旧版客户端无法编辑这些资料。
 
 ## 从源码运行
 

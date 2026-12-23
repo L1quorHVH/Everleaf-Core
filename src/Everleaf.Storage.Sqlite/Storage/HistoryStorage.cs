@@ -166,10 +166,8 @@ internal sealed partial class ManuscriptStore
         if (!old.Kind.IsWritingBlock() || old.DeletedAt is null) throw new InvalidOperationException("该段落已不在回收站。");
         if (old.Sequence != expectedSequence) throw new StaleBlockException("回收站内容已变化，请刷新。");
         ValidateParent(connection, tx, doc, id, old.Kind, old.ParentId);
-        var before = CountBookWords(connection, tx, doc);
         var now = when.ToUnixTimeMilliseconds();
         var updated = RestoreDeletedBlock(connection, tx, old, AvailableOrder(connection, tx, old), now);
-        if (old.Kind.CountsAsBody()) UpdateDailyProgress(connection, tx, doc, DateOnly.FromDateTime(when.DateTime), before, now);
         return updated;
     });
 

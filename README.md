@@ -1,8 +1,10 @@
 # Everleaf-Core
 
-[下载 Everleaf 青笺 v0.3.0 正式版](https://github.com/L1quorHVH/Everleaf-Core/releases/tag/v0.3.0) · [使用演练与样稿](docs/0.3.0集中手测.md) · [桌面项目迭代计划 · Windows 优先](docs/项目迭代计划.md) · [备份与历史恢复](clients/Everleaf.Avalonia/README.md#备份与历史恢复) · [文稿导入与设置](clients/Everleaf.Avalonia/README.md#导入与设置)
+[下载 Everleaf 青笺 v0.4.0 正式版](https://github.com/L1quorHVH/Everleaf-Core/releases/tag/v0.4.0) · [使用演练与样稿](docs/0.3.0集中手测.md) · [桌面项目迭代计划 · Windows 优先](docs/项目迭代计划.md) · [备份与历史恢复](clients/Everleaf.Avalonia/README.md#备份与历史恢复) · [文稿导入与设置](clients/Everleaf.Avalonia/README.md#导入与设置)
 
 本分支提供 [Everleaf · 青笺 Avalonia 桌面客户端](clients/Everleaf.Avalonia/README.md)。用 `Everleaf.Avalonia.sln` 打开客户端，或在仓库根目录执行 `dotnet run --project clients/Everleaf.Avalonia -- --demo` 试写示例作品。
+
+[创作空间与写作统计](clients/Everleaf.Avalonia/README.md#创作空间与写作统计)支持整理人物、设定和跨章伏笔，点击引用可定位原文。每日净增可切换热力图和柱状图，默认隐藏净减标记。
 
 Everleaf-Core 是青笺的无界面写作核心，负责作品与卷章、结构化正文、编辑规则、持久化、历史、搜索、备份及导出。首个目标客户端是 Avalonia，后续允许 WinUI、Electron 和其他技术栈接入。
 

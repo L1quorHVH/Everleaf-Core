@@ -155,6 +155,12 @@ internal sealed partial class ManuscriptStore
                     }
                     start = end + 1;
                 }
+                if (HasCards(db, tx))
+                {
+                    var destination = ReadChapter(db, tx, result);
+                    // A split exactly on LF consumes the boundary separator.
+                    RemapChapter(db, tx, live, destination, destination.Content.Text.Length - text.Length, split.Caret);
+                }
                 break;
             }
             case MergeNextChapter merge:
@@ -166,14 +172,19 @@ internal sealed partial class ManuscriptStore
                     """, ("$doc", doc), ("$volume", source.ParentId), ("$ord", source.Order)) as string;
                 if (following != next.Id) throw new ArgumentException("仅可合并同卷的下一章。");
                 RecordVersion(db, tx, doc, null, source.Body.Plain, "合并前", true, when);
-                var before = CountBookWords(db, tx, doc);
                 static ImmutableArray<string> Beats(BlockSnapshot b) => b.BeatsJson == null ? [] : JsonSerializer.Deserialize<ImmutableArray<string>>(b.BeatsJson);
                 var summary = string.Join("\n", new[] { source.Summary, next.Summary }.Where(s => !string.IsNullOrEmpty(s)));
                 EditOutlineEntry(db, tx, doc, id, source.Sequence, source.Body.Plain, summary.Length == 0 ? null : summary,
                     Beats(source).AddRange(Beats(next)), revision);
                 // Keep a complete, recoverable copy of the second chapter in the library trash.
                 AppendCopy(next.Id, id);
-                DeleteOutline(db, tx, doc, next.Id, BlockKind.Chapter, next.Sequence, before);
+                if (HasCards(db, tx))
+                {
+                    var original = ReadChapter(db, tx, next.Id);
+                    var destination = ReadChapter(db, tx, id);
+                    RemapChapter(db, tx, original, destination, destination.Content.Text.Length - original.Content.Text.Length);
+                }
+                DeleteOutline(db, tx, doc, next.Id, BlockKind.Chapter, next.Sequence);
                 break;
             }
             case ChangeChapterStatus status when Enum.IsDefined(status.Status):
