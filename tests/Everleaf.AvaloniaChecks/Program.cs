@@ -12,7 +12,7 @@ using Everleaf.Hosting;
 
 Checks.BuildAvaloniaApp().SetupWithoutStarting();
 bool perf = args is ["--perf", _] or ["--perf", _, "--reverse"];
-using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(perf ? 600 : 45));
+using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(perf ? 600 : 100));
 Task run = perf ? WritingBenchmark.Run(int.Parse(args[1]), args.Length == 3) : Checks.Run();
 _ = run.ContinueWith(_ => timeout.Cancel(), TaskScheduler.Default);
 Avalonia.Threading.Dispatcher.UIThread.MainLoop(timeout.Token);
@@ -394,9 +394,14 @@ public static class Checks
                 }
                 async Task Fill(string item, string action, string value)
                 {
+                    var original = Buttons(item).Single(b => b.ContextMenu != null);
                     var d = await Command(item, action);
                     d.GetVisualDescendants().OfType<TextBox>().Single().Text = value;
                     await DialogClick(d, "确定");
+                    // The dialog closes before the asynchronous save replaces the outline rows.
+                    await WaitFor(() => !d.IsVisible && !window.GetVisualDescendants().Contains(original)
+                        && Buttons(action is "重命名章节" or "重命名卷" or "新建章节" or "新建卷" ? value : item)
+                            .Any(b => b.ContextMenu != null && b.Bounds.Height > 0), "等待目录更新 " + action);
                 }
                 async Task DragBefore(string source, string target)
                 {
